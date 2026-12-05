@@ -115,6 +115,36 @@ removedKocCodes.forEach(code => {
 });
 console.log(`✓ 23 Kasım 2026 Duyurusu: Koç Üniversitesi'nin ${removedKocCodes.length} programı ek tablodan çıkarıldı.`);
 
+// 2026/2 Ek Yerleştirme Sonuçları Checks
+console.log('\n=== 2C. 2026/2 EK YERLEŞTİRME SONUÇLARI DOĞRULAMA ===');
+const ekResProgs = progs.filter(p => p.has_ek_res_2026_2);
+const ekYerSum = progs.reduce((acc, p) => acc + (p.ek_yer_2026_2 || 0), 0);
+const ekBosSum = progs.reduce((acc, p) => acc + (p.ek_bos_2026_2 || 0), 0);
+const ekWithScoreCount = progs.filter(p => p.ek_min_2026_2_val !== null && p.ek_min_2026_2_val !== undefined).length;
+const ekFullCount = ekResProgs.filter(p => (p.ek_bos_2026_2 || 0) === 0).length;
+
+console.log(`✓ Ek Sonuç Verisi Bulunan Program: ${ekResProgs.length}`);
+if (ekResProgs.length !== 774) throw new Error(`Expected 774 ek result programs, got ${ekResProgs.length}`);
+
+console.log(`✓ Ek Yerleşen Hekim: ${ekYerSum}`);
+if (ekYerSum !== 467) throw new Error(`Expected 467 ek yerlesen, got ${ekYerSum}`);
+
+console.log(`✓ Ek Sonrası Kalan Boş Kontenjan: ${ekBosSum}`);
+if (ekBosSum !== 949) throw new Error(`Expected 949 ek bos, got ${ekBosSum}`);
+
+console.log(`✓ Ek Taban Puanı Oluşan Kadro: ${ekWithScoreCount}`);
+if (ekWithScoreCount !== 368) throw new Error(`Expected 368 ek scores, got ${ekWithScoreCount}`);
+
+console.log(`✓ Ek Yerleştirmede Tamamı Dolan Kadro: ${ekFullCount}`);
+if (ekFullCount !== 306) throw new Error(`Expected 306 ek full programs, got ${ekFullCount}`);
+
+ekResProgs.forEach(p => {
+  if ((p.ek_yer_2026_2 || 0) + (p.ek_bos_2026_2 || 0) !== (p.ek_kont_2026_2 || 0)) {
+    throw new Error(`Ek placement arithmetic mismatch on ${p.code}`);
+  }
+});
+console.log('✓ Tüm 774 ek program için (Ek Yerleşen + Ek Boş = Ek Kontenjan) doğrulandı.');
+
 // Past Data Matching Checks
 const matched26_1 = progs.filter(p => p.has_2026_1).length;
 const matched25_2 = progs.filter(p => p.has_2025_2).length;

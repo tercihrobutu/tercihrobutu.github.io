@@ -31,7 +31,7 @@ let minScore = null;
 let maxScore = null;
 let selectedKontType = 'ek_var';
 let searchQuery = '';
-let sortBy = 'score_26_2_desc';
+let sortBy = 'ek_score_26_2_desc';
 let currentPage = 1;
 const itemsPerPage = 50;
 let favorites = JSON.parse(localStorage.getItem('tus_favs_2026') || '[]');
@@ -359,8 +359,8 @@ function setupEventListeners() {
       if (filterMaxScore) filterMaxScore.value = '';
       selectedKontType = 'ek_var';
       if (filterKontType) filterKontType.value = 'ek_var';
-      sortBy = 'score_26_2_desc';
-      if (sortBySelect) sortBySelect.value = 'score_26_2_desc';
+      sortBy = 'ek_score_26_2_desc';
+      if (sortBySelect) sortBySelect.value = 'ek_score_26_2_desc';
       currentPage = 1;
       render();
     });
@@ -432,6 +432,9 @@ function matchesBaseFilters(item, ignorePuanType = false) {
 
   // Kontenjan & Ek Yerleşme Durumu
   if (selectedKontType === 'ek_var' && (item.ek_kont_2026_2 || 0) <= 0) return false;
+  if (selectedKontType === 'ek_yer_var' && (item.ek_yer_2026_2 || 0) <= 0) return false;
+  if (selectedKontType === 'ek_doldu' && !(item.has_ek_2026_2 && (item.ek_bos_2026_2 || 0) === 0)) return false;
+  if (selectedKontType === 'ek_bos_var' && (item.ek_bos_2026_2 || 0) <= 0) return false;
   if (selectedKontType === 'ek_genel' && (item.ek_kont_genel || 0) <= 0) return false;
   if (selectedKontType === 'ek_yabanci' && (item.ek_kont_yabanci || 0) <= 0) return false;
   if (selectedKontType === 'ek_yeniden' && !((item.ek_kont_2026_2 || 0) > 0 && (item.bos_2026_2 || 0) === 0)) return false;
@@ -440,8 +443,10 @@ function matchesBaseFilters(item, ignorePuanType = false) {
   if (selectedKontType === 'genel_var' && (item.kont_genel || 0) <= 0) return false;
   if (selectedKontType === 'yabanci_var' && (item.kont_yabanci || 0) <= 0) return false;
 
-  // Score Range (2026/2 Taban Puanı fallback to latest)
-  const scoreVal = item.min_2026_2_val !== null ? item.min_2026_2_val : (item.min_2026_1_val !== null ? item.min_2026_1_val : item.latest_score_val);
+  // Score Range (prefer Ek Taban when an ek filter is active, fallback to 2026/2 İlk / 2026/1)
+  const scoreVal = (selectedKontType.startsWith('ek_') && item.ek_min_2026_2_val !== null && item.ek_min_2026_2_val !== undefined)
+    ? item.ek_min_2026_2_val
+    : (item.min_2026_2_val !== null ? item.min_2026_2_val : (item.min_2026_1_val !== null ? item.min_2026_1_val : item.latest_score_val));
   if (minScore !== null && (scoreVal === null || scoreVal < minScore)) return false;
   if (maxScore !== null && (scoreVal === null || scoreVal > maxScore)) return false;
 
@@ -461,11 +466,21 @@ function getFilteredData() {
 
   // Sorting
   filtered.sort((a, b) => {
+    if (sortBy === 'ek_score_26_2_desc') {
+      const diff = (b.ek_min_2026_2_val || 0) - (a.ek_min_2026_2_val || 0);
+      return diff !== 0 ? diff : (b.min_2026_2_val || 0) - (a.min_2026_2_val || 0);
+    }
+    if (sortBy === 'ek_score_26_2_asc') return (a.ek_min_2026_2_val || 999) - (b.ek_min_2026_2_val || 999);
+    if (sortBy === 'ek_yer_26_2_desc') {
+      const diff = (b.ek_yer_2026_2 || 0) - (a.ek_yer_2026_2 || 0);
+      return diff !== 0 ? diff : (b.ek_min_2026_2_val || 0) - (a.ek_min_2026_2_val || 0);
+    }
+    if (sortBy === 'ek_bos_26_2_desc') return (b.ek_bos_2026_2 || 0) - (a.ek_bos_2026_2 || 0);
     if (sortBy === 'score_26_2_desc') return (b.min_2026_2_val || 0) - (a.min_2026_2_val || 0);
     if (sortBy === 'score_26_2_asc') return (a.min_2026_2_val || 999) - (b.min_2026_2_val || 999);
     if (sortBy === 'ek_26_2_desc') {
       const diff = (b.ek_kont_2026_2 || 0) - (a.ek_kont_2026_2 || 0);
-      return diff !== 0 ? diff : (b.min_2026_2_val || 0) - (a.min_2026_2_val || 0);
+      return diff !== 0 ? diff : (b.ek_min_2026_2_val || 0) - (a.ek_min_2026_2_val || 0);
     }
     if (sortBy === 'bos_26_2_desc') return (b.bos_2026_2 || 0) - (a.bos_2026_2 || 0);
     if (sortBy === 'yer_26_2_desc') return (b.yer_2026_2 || 0) - (a.yer_2026_2 || 0);
@@ -546,39 +561,60 @@ function render() {
       } else if (item.ek_kont_yabanci > 0) {
         ekSub = `<div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;">Yabancı</div>`;
       }
-      ekDisplay = `<span class="badge" style="background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.45); font-size:0.78rem; padding:2px 7px; font-weight:800;">🔥 ${item.ek_kont_2026_2} Ek</span>${ekSub}`;
+      ekDisplay = `<span class="badge" style="background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.45); font-size:0.78rem; padding:2px 7px; font-weight:800;">${item.ek_kont_2026_2} Ek</span>${ekSub}`;
     }
 
-    // 2026/2 Kontenjan Display
-    const kontDisplay = `<div style="font-weight:700; color:var(--text-primary); font-size:0.92rem;">${item.kont_2026_2 ?? item.kont_total}</div>`;
-
-    // 2026/2 Yerleşen Display
-    const yerDisplay = `<div style="font-weight:700; color:#10b981; font-size:0.92rem;">${item.yer_2026_2 !== undefined && item.yer_2026_2 !== null ? item.yer_2026_2 : '—'}</div>`;
-
-    // 2026/2 Boş Kontenjan Display
-    let bosDisplay = '';
-    if (item.bos_2026_2 > 0) {
-      bosDisplay = `<span class="badge" style="background:rgba(239,68,68,0.16); color:#f87171; font-size:0.75rem; padding:2px 6px; font-weight:700;">${item.bos_2026_2} Boş</span>`;
-    } else if (item.bos_2026_2 === 0) {
-      bosDisplay = `<span class="badge" style="background:rgba(16,185,129,0.16); color:#34d399; font-size:0.72rem; padding:2px 6px;">Doldu</span>`;
-    } else {
-      bosDisplay = `<span style="color:var(--text-muted); font-size:0.85rem;">—</span>`;
+    // 2026/2 Ek Yerleşen Display
+    let ekYerDisplay = `<span style="color:var(--text-muted); font-size:0.85rem;">—</span>`;
+    if (item.has_ek_2026_2) {
+      const ey = item.ek_yer_2026_2 || 0;
+      ekYerDisplay = ey > 0
+        ? `<div style="font-weight:800; color:#38bdf8; font-size:0.92rem;">${ey}</div>`
+        : `<div style="font-weight:600; color:var(--text-muted); font-size:0.88rem;">0</div>`;
     }
 
-    // 2026/2 Taban Puanı Display
+    // 2026/2 Ek Boş Kalan Display
+    let ekBosDisplay = `<span style="color:var(--text-muted); font-size:0.85rem;">—</span>`;
+    if (item.has_ek_2026_2) {
+      const eb = item.ek_bos_2026_2 || 0;
+      if (eb > 0) {
+        ekBosDisplay = `<span class="badge" style="background:rgba(239,68,68,0.16); color:#f87171; font-size:0.75rem; padding:2px 6px; font-weight:700;">${eb} Boş</span>`;
+      } else {
+        ekBosDisplay = `<span class="badge" style="background:rgba(16,185,129,0.16); color:#34d399; font-size:0.72rem; padding:2px 6px;">Doldu</span>`;
+      }
+    }
+
+    // 2026/2 Ek Taban & Tavan Puanı Display
+    let ekScoreDisplay = `<div style="color:var(--text-muted); font-size:0.85rem;">—</div>`;
+    if (item.has_ek_2026_2) {
+      if (item.ek_min_2026_2 && item.ek_min_2026_2 !== '--') {
+        const ekTavanSub = item.ek_max_2026_2 && item.ek_max_2026_2 !== '--' && item.ek_max_2026_2 !== item.ek_min_2026_2
+          ? `<div style="font-size:0.69rem; color:var(--text-muted); margin-top:2px;">Tav: ${item.ek_max_2026_2}</div>`
+          : '';
+        ekScoreDisplay = `<div style="font-weight:800; color:#10b981; font-size:0.92rem;">${item.ek_min_2026_2}</div>${ekTavanSub}`;
+      } else {
+        ekScoreDisplay = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#f87171; font-size:0.7rem; padding:2px 5px;">Dolmadı (--)</span>`;
+      }
+    }
+
+    // 2026/2 İlk Kontenjan (Yer / Boş kompakt) Display
+    const ilkKont = item.kont_2026_2 ?? item.kont_total;
+    const ilkYer = item.yer_2026_2 !== undefined && item.yer_2026_2 !== null ? item.yer_2026_2 : '—';
+    const ilkBos = item.bos_2026_2 !== undefined && item.bos_2026_2 !== null ? item.bos_2026_2 : '—';
+    const ilkKontDisplay = `<div style="font-weight:700; color:var(--text-primary); font-size:0.9rem;">${ilkKont}</div><div style="font-size:0.68rem; color:var(--text-muted); margin-top:2px;">Y:${ilkYer} B:${ilkBos}</div>`;
+
+    // 2026/2 İlk Taban Puanı Display (+ Tavan subline)
     let score26_2_Display = '';
     if (item.has_2026_2 && item.min_2026_2 !== '--') {
-      score26_2_Display = `<div style="font-weight:800; color:#10b981; font-size:0.92rem;">${item.min_2026_2}</div>`;
+      const ilkTavanSub = item.max_2026_2 && item.max_2026_2 !== '--' && item.max_2026_2 !== item.min_2026_2
+        ? `<div style="font-size:0.69rem; color:var(--text-muted); margin-top:2px;">Tav: ${item.max_2026_2}</div>`
+        : '';
+      score26_2_Display = `<div style="font-weight:700; color:var(--text-secondary); font-size:0.88rem;">${item.min_2026_2}</div>${ilkTavanSub}`;
     } else if (item.has_2026_2 && item.min_2026_2 === '--') {
-      score26_2_Display = `<span class="badge" style="background:rgba(239,68,68,0.12); color:#f87171; font-size:0.7rem; padding:2px 5px;">Dolmadı (--)</span>`;
+      score26_2_Display = `<span style="color:var(--text-muted); font-size:0.78rem;">Dolmadı (--)</span>`;
     } else {
       score26_2_Display = `<div style="color:var(--text-muted); font-size:0.85rem;">—</div>`;
     }
-
-    // 2026/2 Tavan Puanı Display
-    let max26_2_Display = item.has_2026_2 && item.max_2026_2 !== '--'
-      ? `<div style="font-weight:600; color:var(--text-secondary); font-size:0.86rem;">${item.max_2026_2}</div>`
-      : `<div style="color:var(--text-muted); font-size:0.85rem;">—</div>`;
 
     // 2026/1 Taban Puanı Display
     let score26_1_Display = item.has_2026_1 && item.min_2026_1 !== '--'
@@ -612,11 +648,11 @@ function render() {
       <td style="text-align:center;">${ptBadge}</td>
       <td style="text-align:center;"><span class="badge ${turBadgeClass}" style="font-size:0.7rem; padding:2px 6px;">${item.tur}</span></td>
       <td style="text-align:center;">${ekDisplay}</td>
-      <td style="text-align:center;">${kontDisplay}</td>
-      <td style="text-align:center;">${yerDisplay}</td>
-      <td style="text-align:center;">${bosDisplay}</td>
+      <td style="text-align:center;">${ekYerDisplay}</td>
+      <td style="text-align:center;">${ekBosDisplay}</td>
+      <td style="text-align:right;">${ekScoreDisplay}</td>
+      <td style="text-align:center;">${ilkKontDisplay}</td>
       <td style="text-align:right;">${score26_2_Display}</td>
-      <td style="text-align:right;">${max26_2_Display}</td>
       <td style="text-align:right;">${score26_1_Display}</td>
       <td style="text-align:center; white-space:nowrap;">${condBadges}</td>
       <td style="text-align:center;">
@@ -671,9 +707,10 @@ function showTrendModal(code) {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:10px;">
         
         <div style="background:rgba(16,185,129,0.12); border:2px solid #10b981; border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.74rem; color:#10b981; font-weight:800;">2026/2 EK TERCİH</div>
-          <div style="font-size:1.3rem; font-weight:800; color:#10b981; margin:4px 0;">${(item.ek_kont_2026_2 || 0) > 0 ? `${item.ek_kont_2026_2} Ek` : 'Yok'}</div>
-          <div style="font-size:0.74rem; color:var(--text-secondary);">Genel: ${item.ek_kont_genel || 0} | Yab: ${item.ek_kont_yabanci || 0}</div>
+          <div style="font-size:0.74rem; color:#10b981; font-weight:800;">2026/2 EK SONUÇ</div>
+          <div style="font-size:1.3rem; font-weight:800; color:#10b981; margin:4px 0;">${item.has_ek_2026_2 ? (item.ek_min_2026_2 || '--') : 'Katılmadı'}</div>
+          <div style="font-size:0.74rem; color:var(--text-secondary);">${item.has_ek_2026_2 ? `Ek: ${item.ek_kont_2026_2} | Yer: ${item.ek_yer_2026_2 ?? 0} | Boş: ${item.ek_bos_2026_2 ?? 0}` : 'Ek kontenjan açılmadı'}</div>
+          ${item.has_ek_2026_2 && item.ek_max_2026_2 && item.ek_max_2026_2 !== '--' ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">Ek Tavan: ${item.ek_max_2026_2}</div>` : ''}
         </div>
 
         <div style="background:var(--bg-card); border:1.5px solid #38bdf8; border-radius:10px; padding:12px; text-align:center;">
@@ -774,7 +811,7 @@ function renderFavModal() {
   favTableBody.innerHTML = '';
 
   if (favorites.length === 0) {
-    favTableBody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:30px; color:var(--text-muted);">Henüz listenize program eklemediniz. Yıldız butonuna basarak ekleyebilirsiniz.</td></tr>`;
+    favTableBody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:30px; color:var(--text-muted);">Henüz listenize program eklemediniz. Yıldız butonuna basarak ekleyebilirsiniz.</td></tr>`;
     return;
   }
 
@@ -791,11 +828,10 @@ function renderFavModal() {
       <td>${liveItem.city}</td>
       <td style="text-align:center;">${liveItem.puan_turu}</td>
       <td style="text-align:center;">${ekVal > 0 ? `<span style="color:#10b981; font-weight:800;">${ekVal} Ek</span>` : '—'}</td>
-      <td style="text-align:center; font-weight:700;">${liveItem.kont_2026_2 ?? liveItem.kont_total}</td>
-      <td style="text-align:center; font-weight:700; color:#10b981;">${liveItem.yer_2026_2 ?? '—'}</td>
-      <td style="text-align:center;">${(liveItem.bos_2026_2 || 0) > 0 ? `<span style="color:#f87171; font-weight:700;">${liveItem.bos_2026_2}</span>` : '0'}</td>
-      <td style="text-align:right; font-weight:700; color:#10b981;">${liveItem.min_2026_2 !== '--' ? liveItem.min_2026_2 : '—'}</td>
-      <td style="text-align:right;">${liveItem.max_2026_2 !== '--' ? liveItem.max_2026_2 : '—'}</td>
+      <td style="text-align:center; font-weight:700; color:#38bdf8;">${liveItem.has_ek_2026_2 ? (liveItem.ek_yer_2026_2 ?? 0) : '—'}</td>
+      <td style="text-align:center;">${liveItem.has_ek_2026_2 ? ((liveItem.ek_bos_2026_2 || 0) > 0 ? `<span style="color:#f87171; font-weight:700;">${liveItem.ek_bos_2026_2}</span>` : '0') : '—'}</td>
+      <td style="text-align:right; font-weight:700; color:#10b981;">${liveItem.ek_min_2026_2 && liveItem.ek_min_2026_2 !== '--' ? liveItem.ek_min_2026_2 : '—'}</td>
+      <td style="text-align:right; color:var(--text-secondary);">${liveItem.min_2026_2 !== '--' ? liveItem.min_2026_2 : '—'}</td>
       <td><button class="btn" style="color:#f87171; padding:4px 8px;" onclick="toggleFav('${liveItem.code}')">✕</button></td>
     `;
     favTableBody.appendChild(tr);
@@ -831,13 +867,15 @@ function exportFavsXLSX() {
         'Puan Türü': item.puan_turu_tag,
         'Kadro Türü': item.tur_tag,
         '2026/2 Ek Kontenjan': item.ek_kont_2026_2 ?? 0,
-        'Ek Genel Kontenjan': item.ek_kont_genel ?? 0,
-        'Ek Yabancı Kontenjan': item.ek_kont_yabanci ?? 0,
+        '2026/2 Ek Yerleşen': item.ek_yer_2026_2 ?? 0,
+        '2026/2 Ek Boş Kalan': item.ek_bos_2026_2 ?? 0,
+        '2026/2 Ek Taban Puanı': item.ek_min_2026_2 ?? '--',
+        '2026/2 Ek Tavan Puanı': item.ek_max_2026_2 ?? '--',
         '2026/2 İlk Kontenjan': item.kont_2026_2 ?? item.kont_total,
         '2026/2 İlk Yerleşen': item.yer_2026_2 ?? 0,
         '2026/2 İlk Boş Kontenjan': item.bos_2026_2 ?? 0,
-        '2026/2 Taban Puanı': item.min_2026_2,
-        '2026/2 Tavan Puanı': item.max_2026_2,
+        '2026/2 İlk Taban Puanı': item.min_2026_2,
+        '2026/2 İlk Tavan Puanı': item.max_2026_2,
         '2026 1. Dönem Taban Puanı': item.min_2026_1,
         '2025 2. Dönem Taban Puanı': item.min_2025_2,
         '2025 1. Dönem Taban Puanı': item.min_2025_1,
@@ -849,12 +887,13 @@ function exportFavsXLSX() {
     worksheet['!cols'] = [
       { wch: 6 }, { wch: 12 }, { wch: 14 }, { wch: 38 }, { wch: 32 },
       { wch: 28 }, { wch: 16 }, { wch: 24 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
-      { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 40 }
+      { wch: 16 }, { wch: 16 }, { wch: 12 }, { wch: 12 }, { wch: 12 },
+      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 40 }
     ];
 
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'TUS 2026-2 Ek Tercih');
-    const fileName = `TUS_2026_2_Donem_Ek_Tercih_Listem_${new Date().toISOString().slice(0,10)}.xlsx`;
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'TUS 2026-2 Ek Sonuç');
+    const fileName = `TUS_2026_2_Donem_Ek_Yerlestirme_Sonuclari_${new Date().toISOString().slice(0,10)}.xlsx`;
     XLSX.writeFile(workbook, fileName);
   } catch (err) {
     console.error('Excel export error:', err);
@@ -879,7 +918,7 @@ function exportFavsPDF() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
     doc.setFont('helvetica', 'bold');
-    doc.text('2026 TUS 2. DONEM EK TERCIH VE TABAN PUAN LISTEM', 14, 13);
+    doc.text('2026 TUS 2. DONEM EK YERLESTIRME SONUCLARI VE LISTEM', 14, 13);
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
@@ -904,17 +943,17 @@ function exportFavsPDF() {
         toAscii(item.brans),
         item.puan_turu,
         String(item.ek_kont_2026_2 ?? 0),
-        String(item.kont_2026_2 ?? item.kont_total),
-        String(item.yer_2026_2 !== null && item.yer_2026_2 !== undefined ? item.yer_2026_2 : '-'),
-        String(item.bos_2026_2 !== null && item.bos_2026_2 !== undefined ? item.bos_2026_2 : '-'),
-        item.min_2026_2 !== '--' ? item.min_2026_2 : '-',
-        item.max_2026_2 !== '--' ? item.max_2026_2 : '-'
+        item.has_ek_2026_2 ? String(item.ek_yer_2026_2 ?? 0) : '-',
+        item.has_ek_2026_2 ? String(item.ek_bos_2026_2 ?? 0) : '-',
+        item.ek_min_2026_2 && item.ek_min_2026_2 !== '--' ? item.ek_min_2026_2 : '-',
+        item.ek_max_2026_2 && item.ek_max_2026_2 !== '--' ? item.ek_max_2026_2 : '-',
+        item.min_2026_2 !== '--' ? item.min_2026_2 : '-'
       ];
     });
 
     doc.autoTable({
       startY: 24,
-      head: [['#', 'OSYM Kodu', 'Il', 'Kurum / Hastane', 'Uzmanlik Bransi', 'Puan', 'Ek Kont.', 'Ilk Kont.', 'Yer.', 'Bos', '2026/2 Taban', '2026/2 Tavan']],
+      head: [['#', 'OSYM Kodu', 'Il', 'Kurum / Hastane', 'Uzmanlik Bransi', 'Puan', 'Ek Kont.', 'Ek Yer.', 'Ek Bos', 'Ek Taban', 'Ek Tavan', 'Ilk Taban']],
       body: tableData,
       theme: 'grid',
       headStyles: {
@@ -939,11 +978,11 @@ function exportFavsPDF() {
         4: { cellWidth: 46, fontStyle: 'bold' },
         5: { cellWidth: 12, halign: 'center' },
         6: { cellWidth: 16, halign: 'center', fontStyle: 'bold', textColor: [16, 185, 129] },
-        7: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
-        8: { cellWidth: 13, halign: 'center', fontStyle: 'bold', textColor: [16, 185, 129] },
-        9: { cellWidth: 13, halign: 'center', fontStyle: 'bold', textColor: [239, 68, 68] },
-        10: { cellWidth: 22, halign: 'right', fontStyle: 'bold', textColor: [16, 185, 129] },
-        11: { cellWidth: 22, halign: 'right' }
+        7: { cellWidth: 14, halign: 'center', fontStyle: 'bold', textColor: [2, 132, 199] },
+        8: { cellWidth: 14, halign: 'center', fontStyle: 'bold', textColor: [239, 68, 68] },
+        9: { cellWidth: 22, halign: 'right', fontStyle: 'bold', textColor: [16, 185, 129] },
+        10: { cellWidth: 21, halign: 'right' },
+        11: { cellWidth: 21, halign: 'right' }
       },
       margin: { left: 8, right: 8 },
       didDrawPage: (data) => {
@@ -957,7 +996,7 @@ function exportFavsPDF() {
       }
     });
 
-    doc.save('TUS_2026_2_Donem_Ek_Tercih_Listem.pdf');
+    doc.save('TUS_2026_2_Donem_Ek_Yerlestirme_Sonuclari.pdf');
   } catch (err) {
     console.error('PDF export error:', err);
     alert('PDF oluşturulurken bir hata oluştu: ' + err.message);
@@ -968,7 +1007,7 @@ function exportFavsPDF() {
 // SHARE & COPY FUNCTIONS
 // ============================================================
 function shareSiteWhatsApp() {
-  const text = `🩺 2026 TUS 2. Dönem Ek Yerleştirme Güncel Kontenjanları (20-26 Kasım 2026): 774 uzmanlık kadrosunda 1.416 ek kontenjan (1.261 Genel + 155 Yabancı) ve 2026/2 ilk yerleştirme taban puanları ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/tus.html`;
+  const text = `🩺 2026 TUS 2. Dönem Ek Yerleştirme Sonuçları ve Taban Puanları Açıklandı: 774 kadroda 1.416 ek kontenjana 467 yerleşen hekim (%33.0 doluluk), 949 boş kontenjan ve oluşan tüm resmi ek taban/tavan puanlar ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/tus.html`;
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
 }
@@ -1000,14 +1039,16 @@ function shareFavsWhatsApp() {
     return;
   }
 
-  let text = `🩺 2026 TUS 2. Dönem Ek Tercih Listem (${favorites.length} Program):\n\n`;
+  let text = `🩺 2026 TUS 2. Dönem Ek Yerleştirme Listem (${favorites.length} Program):\n\n`;
   favorites.forEach((fav, i) => {
     const item = programsData.find(p => p.code === fav.code) || fav;
-    const ekInfo = (item.ek_kont_2026_2 || 0) > 0 ? `[Ek: ${item.ek_kont_2026_2}]` : '';
-    const score = item.min_2026_2 && item.min_2026_2 !== '--' ? `(26/2 Taban: ${item.min_2026_2})` : (item.min_2026_1 && item.min_2026_1 !== '--' ? `(26/1: ${item.min_2026_1})` : '');
-    text += `${i + 1}. ${item.code} - ${item.kurum} | ${item.brans} [${item.city}] ${ekInfo} ${score}\n`;
+    const ekInfo = (item.ek_kont_2026_2 || 0) > 0 ? `[Ek: ${item.ek_yer_2026_2 ?? 0}/${item.ek_kont_2026_2}]` : '';
+    const ekScore = item.ek_min_2026_2 && item.ek_min_2026_2 !== '--'
+      ? `(Ek Taban: ${item.ek_min_2026_2})`
+      : (item.min_2026_2 && item.min_2026_2 !== '--' ? `(İlk Taban: ${item.min_2026_2})` : '');
+    text += `${i + 1}. ${item.code} - ${item.kurum} | ${item.brans} [${item.city}] ${ekInfo} ${ekScore}\n`;
   });
-  text += `\n🔗 TUS Ek Tercih Robotu: https://tercihrobutu.github.io/tus.html`;
+  text += `\n🔗 TUS Ek Sonuç Robotu: https://tercihrobutu.github.io/tus.html`;
 
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
