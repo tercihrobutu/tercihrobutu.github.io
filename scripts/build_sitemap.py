@@ -217,7 +217,34 @@ def build_sitemap():
     urls.add((f"{BASE_URL}ozyes.html?kategori=milli", '0.8', 'weekly'))
     urls.add((f"{BASE_URL}ozyes.html?kategori=engelli", '0.8', 'weekly'))
 
-    print(f"Total unique URLs generated in sitemap (Portal + YKS + DGS + TUS + Mühendislik + ÖZYES): {len(urls)}")
+    # ============================================================
+    # 9. 2026 DUS 2. Dönem & 2026 EUS URLs
+    # ============================================================
+    DUS_URL = f"{BASE_URL}dus.html"
+    urls.add((DUS_URL, '0.95', 'daily'))
+    urls.add((f"{DUS_URL}?tur=ÜNİ", '0.9', 'daily'))
+    urls.add((f"{DUS_URL}?tur=YBU", '0.85', 'weekly'))
+
+    DUS_PROGRAMS_JS = os.path.join(REPO_ROOT, 'data', 'dus_programs.js')
+    if os.path.exists(DUS_PROGRAMS_JS):
+        with open(DUS_PROGRAMS_JS, 'r', encoding='utf-8') as f:
+            dus_text = f.read()
+        m = re.search(r'window\.DATA_DUS_PROGRAMS\s*=\s*(\[.*?\]);?\s*$', dus_text, re.DOTALL)
+        if m:
+            dus_data = json.loads(m.group(1))
+            dus_branches = sorted({p.get('brans', '') for p in dus_data if p.get('brans')})
+            dus_cities = sorted({p.get('city', '') for p in dus_data if p.get('city')})
+            for b in dus_branches:
+                urls.add((f"{DUS_URL}?brans={urllib.parse.quote(b)}", '0.85', 'weekly'))
+            for c in dus_cities:
+                urls.add((f"{DUS_URL}?sehir={urllib.parse.quote(c)}", '0.75', 'weekly'))
+
+    EUS_URL = f"{BASE_URL}eus.html"
+    urls.add((EUS_URL, '0.95', 'daily'))
+    urls.add((f"{EUS_URL}?tur=Devlet", '0.85', 'weekly'))
+    urls.add((f"{EUS_URL}?tur=Vakıf", '0.8', 'weekly'))
+
+    print(f"Total unique URLs generated in sitemap (Portal + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
 
     # Write XML
     xml_lines = ['<?xml version="1.0" encoding="UTF-8"?>']
