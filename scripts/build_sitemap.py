@@ -244,7 +244,13 @@ def build_sitemap():
     urls.add((f"{EUS_URL}?tur=Devlet", '0.85', 'weekly'))
     urls.add((f"{EUS_URL}?tur=Vakıf", '0.8', 'weekly'))
 
-    print(f"Total unique URLs generated in sitemap (Portal + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
+    # ============================================================
+    # 10. 2026/2 KPSS URLs
+    # ============================================================
+    KPSS_URL = f"{BASE_URL}kpss.html"
+    urls.add((KPSS_URL, '0.95', 'daily'))
+
+    print(f"Total unique URLs generated in sitemap (Portal + KPSS + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
 
     # Write XML
     xml_lines = ['<?xml version="1.0" encoding="UTF-8"?>']
