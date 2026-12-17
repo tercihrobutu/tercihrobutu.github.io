@@ -249,6 +249,30 @@ def build_sitemap():
     # ============================================================
     KPSS_URL = f"{BASE_URL}kpss.html"
     urls.add((KPSS_URL, '0.95', 'daily'))
+    for lvl in ['lisans', 'onlisans', 'ortaogretim']:
+        urls.add((f"{KPSS_URL}?level={lvl}", '0.9', 'daily'))
+
+    KPSS_HTML = os.path.join(REPO_ROOT, 'kpss.html')
+    if os.path.exists(KPSS_HTML):
+        with open(KPSS_HTML, 'r', encoding='utf-8') as f:
+            kpss_text = f.read()
+        km = re.search(r'<script id="kpss-data" type="application/json">(.*?)</script>', kpss_text, re.DOTALL)
+        if km:
+            kpss_raw = json.loads(km.group(1))
+            kpss_ils = set()
+            kpss_kurums = set()
+            kpss_unvans = set()
+            for lvl in ['lisans', 'onlisans', 'ortaogretim']:
+                for r in kpss_raw.get('kadrolar', {}).get(lvl, []):
+                    if r.get('il'): kpss_ils.add(r['il'])
+                    if r.get('u'): kpss_kurums.add(r['u'])
+                    if r.get('t'): kpss_unvans.add(r['t'])
+            for il in sorted(kpss_ils):
+                urls.add((f"{KPSS_URL}?il={urllib.parse.quote(il)}", '0.8', 'weekly'))
+            for kurum in sorted(kpss_kurums):
+                urls.add((f"{KPSS_URL}?kurum={urllib.parse.quote(kurum)}", '0.8', 'weekly'))
+            for unvan in sorted(kpss_unvans):
+                urls.add((f"{KPSS_URL}?unvan={urllib.parse.quote(unvan)}", '0.8', 'weekly'))
 
     print(f"Total unique URLs generated in sitemap (Portal + KPSS + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
 

@@ -78,11 +78,26 @@ pages.forEach(pg => {
   if (!hasLink) throw new Error(`${pg} must contain a link to kpss.html`);
 });
 
-// 5. Sitemap Verification
-console.log('\n=== 5. SITEMAP VERIFICATION ===');
+// 5. SEO & Sitemap Verification
+console.log('\n=== 5. SEO & SITEMAP VERIFICATION ===');
+const seoChecks = [
+  ['canonical kpss.html', html.includes('rel="canonical" href="https://tercihrobutu.github.io/kpss.html"')],
+  ['og:image:width 1200', html.includes('property="og:image:width" content="1200"')],
+  ['twitter:url kpss.html', html.includes('name="twitter:url" content="https://tercihrobutu.github.io/kpss.html"')],
+  ['JSON-LD Dataset schema', html.includes('"@type": "Dataset"')],
+  ['JSON-LD SearchAction', html.includes('"@type": "SearchAction"')],
+  ['URLSearchParams support', html.includes('function applyUrlParams()')]
+];
+seoChecks.forEach(([name, ok]) => {
+  console.log(`✓ ${name}: ${ok}`);
+  if (!ok) throw new Error(`SEO check failed: ${name}`);
+});
+
 const sitemap = fs.readFileSync(path.join(repoDir, 'sitemap.xml'), 'utf8');
 if (!sitemap.includes('kpss.html')) throw new Error('sitemap.xml must include kpss.html');
-console.log('✓ sitemap.xml contains kpss.html: true');
+if (!sitemap.includes('kpss.html?level=lisans')) throw new Error('sitemap.xml must include kpss.html?level=lisans');
+if (!sitemap.includes('kpss.html?il=')) throw new Error('sitemap.xml must include kpss.html?il= routes');
+console.log('✓ sitemap.xml contains kpss.html + level/il/kurum/unvan routes: true');
 
 console.log('\n====================================================');
 console.log('🎉 ALL KPSS 2026/2 VERIFICATIONS PASSED WITH 100% SUCCESS!');

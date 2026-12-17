@@ -12,9 +12,11 @@
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>2026/2 KPSS Tercih Robotu | Lisans, Ön Lisans &amp; Ortaöğretim Kadroları - Tercih Robotu</title>
+  <meta name="title" content="2026/2 KPSS Tercih Robotu | Lisans, Ön Lisans &amp; Ortaöğretim Kadroları - Tercih Robotu">
   <meta name="description" content="ÖSYM KPSS 2026/2 Tercih Kılavuzu: 100 kurumda 81 ilde toplam 1.822 kadro ve 3.778 kontenjan (2.180 Lisans, 1.030 Ön Lisans, 568 Ortaöğretim). Mezuniyet bölümünüze göre anında filtreleyin, nitelik kodlarını inceleyin ve 30 tercihinizi oluşturun. %100 ücretsiz ve reklamsız.">
   <meta name="keywords" content="KPSS 2026/2, KPSS tercih robotu, KPSS 2026/2 kadroları, ÖSYM KPSS tercih kılavuzu, lisans kadroları, ön lisans kadroları, ortaöğretim kadroları, nitelik kodları, 4001, 3001, 2001, tercihrobutu">
   <meta name="author" content="tercihrobutu.github.io">
+  <meta name="language" content="Turkish">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
   <meta name="theme-color" content="#0f172a">
   <link rel="canonical" href="https://tercihrobutu.github.io/kpss.html">
@@ -30,9 +32,12 @@
   <meta property="og:description" content="ÖSYM KPSS 2026/2 resmi kılavuzundaki 1.822 kadro ve 3.778 kontenjanı (Lisans, Ön Lisans, Ortaöğretim) bölümünüze, ilinize, kurumunuza ve nitelik kodlarına göre ücretsiz filtreleyin.">
   <meta property="og:url" content="https://tercihrobutu.github.io/kpss.html">
   <meta property="og:image" content="https://tercihrobutu.github.io/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content="https://tercihrobutu.github.io/kpss.html">
   <meta name="twitter:title" content="2026/2 KPSS Tercih Robotu | Lisans, Ön Lisans &amp; Ortaöğretim">
   <meta name="twitter:description" content="100 kurum, 81 il, 1.822 kadro ve 3.778 kontenjan. Mezuniyetinize uygun kadroları saniyeler içinde bulun.">
   <meta name="twitter:image" content="https://tercihrobutu.github.io/og-image.jpg">
@@ -42,6 +47,29 @@
   {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "KPSS 2026/2 Tercih Robotu",
+        "url": "https://tercihrobutu.github.io/kpss.html",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://tercihrobutu.github.io/kpss.html?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      },
+      {
+        "@type": "Dataset",
+        "name": "ÖSYM KPSS 2026/2 Kadro ve Kontenjanları",
+        "description": "ÖSYM KPSS 2026/2 Tercih Kılavuzu: 100 kurumda 81 ilde 1.822 kadro ve 3.778 kontenjan (Lisans, Ön Lisans, Ortaöğretim) ile 1.223 nitelik ve özel koşul kodu verisi.",
+        "url": "https://tercihrobutu.github.io/kpss.html",
+        "isAccessibleForFree": true,
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "creator": {
+          "@type": "Organization",
+          "name": "Tercih Robutu",
+          "url": "https://tercihrobutu.github.io/"
+        }
+      },
       {
         "@type": "WebApplication",
         "name": "2026/2 KPSS Tercih Robotu",
@@ -1503,8 +1531,52 @@
       if (state.view === 'analiz') renderCharts();
     });
 
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const lvl = params.get('level');
+      if (lvl && ['all', 'lisans', 'onlisans', 'ortaogretim'].includes(lvl)) {
+        state.level = lvl;
+        syncLevelBtns();
+      }
+      populateDropdowns();
+
+      const matchSelect = (id, val) => {
+        if (!val) return '';
+        const sel = document.getElementById(id);
+        const normVal = normTr(val);
+        for (const opt of sel.options) {
+          if (normTr(opt.value) === normVal) {
+            sel.value = opt.value;
+            return opt.value;
+          }
+        }
+        return '';
+      };
+
+      const il = matchSelect('filterIl', params.get('il') || params.get('sehir'));
+      if (il) state.il = il;
+
+      const kurum = matchSelect('filterKurum', params.get('kurum'));
+      if (kurum) state.kurum = kurum;
+
+      const unvan = matchSelect('filterUnvan', params.get('unvan'));
+      if (unvan) state.unvan = unvan;
+
+      const q = params.get('q');
+      if (q) {
+        state.search = q;
+        document.getElementById('searchInput').value = q;
+      }
+
+      const nit = params.get('nit');
+      if (nit) {
+        state.nit = nit;
+        document.getElementById('filterNit').value = nit;
+      }
+    }
+
     // Init
-    populateDropdowns();
+    applyUrlParams();
     updateFavBadges();
     applyFilters();
   })();
