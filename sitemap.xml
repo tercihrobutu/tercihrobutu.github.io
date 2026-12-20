@@ -61,18 +61,6 @@
     <priority>0.95</priority>
   </url>
   <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=onlisans</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://tercihrobutu.github.io/dgs.html?ek=only_ek</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -143,72 +131,6 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;puan=D%C4%B0L</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;puan=EA</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;puan=S%C3%96Z</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;puan=SAY</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;tur=%C3%96rg%C3%BCn</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;tur=A%C3%96F</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=lisans&amp;tur=Uzaktan</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=onlisans&amp;puan=TYT</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=onlisans&amp;tur=%C3%96rg%C3%BCn</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=onlisans&amp;tur=A%C3%96F</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://tercihrobutu.github.io/?tab=onlisans&amp;tur=Uzaktan</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
   </url>
   <url>
     <loc>https://tercihrobutu.github.io/dgs.html?ek=only_ek&amp;puan=EA</loc>
@@ -386,6 +308,72 @@
   </url>
   <url>
     <loc>https://tercihrobutu.github.io/tus.html?pt=T</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;puan=D%C4%B0L</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;puan=EA</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;puan=S%C3%96Z</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;puan=SAY</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;tur=%C3%96rg%C3%BCn</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;tur=A%C3%96F</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=lisans&amp;tur=Uzaktan</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=onlisans&amp;puan=TYT</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=onlisans&amp;tur=%C3%96rg%C3%BCn</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=onlisans&amp;tur=A%C3%96F</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://tercihrobutu.github.io/yks.html?tab=onlisans&amp;tur=Uzaktan</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>

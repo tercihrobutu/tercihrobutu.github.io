@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    (function () {
+      var s = window.location.search;
+      if (s && /[?&](?:tab|sehir|puan|tur|only_ek|ek_durum|min_sira|max_sira|q)=/.test(s)) {
+        window.location.replace('yks.html' + s + (window.location.hash || ''));
+      }
+    })();
+  </script>
   
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-378FE25YM5"></script>

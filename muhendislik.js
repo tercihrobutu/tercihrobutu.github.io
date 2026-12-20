@@ -267,6 +267,7 @@ function checkURLParams() {
   const qParam = urlParams.get('q');
   const mParam = urlParams.get('mezuniyet');
   const dParam = urlParams.get('brans');
+  const durumParam = urlParams.get('durum') || urlParams.get('status');
 
   if (qParam && searchInput) {
     searchInput.value = qParam;
@@ -279,6 +280,10 @@ function checkURLParams() {
   if (dParam && filterDiscipline) {
     filterDiscipline.value = dParam;
     selectedDiscipline = dParam;
+  }
+  if (durumParam && filterStatus && ['placed2026', 'empty2026'].includes(durumParam)) {
+    filterStatus.value = durumParam;
+    selectedStatus = durumParam;
   }
 }
 

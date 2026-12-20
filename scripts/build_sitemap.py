@@ -62,20 +62,8 @@ def build_sitemap():
 
     urls = set()
 
-    # 1. Base URL & Tabs
+    # 1. Portal Gateway Root URL (index.html)
     urls.add((BASE_URL, '1.0', 'daily'))
-    urls.add((f"{BASE_URL}?tab=lisans", '0.9', 'daily'))
-    urls.add((f"{BASE_URL}?tab=onlisans", '0.9', 'daily'))
-
-    # 2. Education Types (AÖF, Uzaktan, Örgün)
-    for tip in ['AÖF', 'Uzaktan', 'Örgün']:
-        urls.add((f"{BASE_URL}?tab=lisans&tur={enc(tip)}", '0.85', 'weekly'))
-        urls.add((f"{BASE_URL}?tab=onlisans&tur={enc(tip)}", '0.85', 'weekly'))
-
-    # 3. Score Types (TYT belongs to onlisans, SAY/EA/SÖZ/DİL belong to lisans)
-    urls.add((f"{BASE_URL}?tab=onlisans&puan=TYT", '0.85', 'weekly'))
-    for puan in ['SAY', 'EA', 'SÖZ', 'DİL']:
-        urls.add((f"{BASE_URL}?tab=lisans&puan={enc(puan)}", '0.85', 'weekly'))
 
     # 4. Extract Unique Cities and Universities
     cities = set()
@@ -113,6 +101,16 @@ def build_sitemap():
     urls.add((f"{YKS_URL}?tab=lisans", '0.9', 'daily'))
     urls.add((f"{YKS_URL}?tab=onlisans", '0.9', 'daily'))
 
+    # Education Types (AÖF, Uzaktan, Örgün) under yks.html
+    for tip in ['AÖF', 'Uzaktan', 'Örgün']:
+        urls.add((f"{YKS_URL}?tab=lisans&tur={enc(tip)}", '0.85', 'weekly'))
+        urls.add((f"{YKS_URL}?tab=onlisans&tur={enc(tip)}", '0.85', 'weekly'))
+
+    # Score Types (TYT belongs to onlisans, SAY/EA/SÖZ/DİL belong to lisans) under yks.html
+    urls.add((f"{YKS_URL}?tab=onlisans&puan=TYT", '0.85', 'weekly'))
+    for puan in ['SAY', 'EA', 'SÖZ', 'DİL']:
+        urls.add((f"{YKS_URL}?tab=lisans&puan={enc(puan)}", '0.85', 'weekly'))
+
     # Add all Cities for YKS
     for city in sorted(cities):
         q_city = enc(city)
@@ -147,7 +145,6 @@ def build_sitemap():
     # ============================================================
     # 6. 2026 DGS (Dikey Geçiş Sınavı) URLs (under dgs.html)
     # ============================================================
-    urls.add((BASE_URL, '1.0', 'daily'))
     DGS_URL = f"{BASE_URL}dgs.html"
     urls.add((DGS_URL, '0.95', 'daily'))
     urls.add((f"{DGS_URL}?ek=only_ek", '0.9', 'daily'))
