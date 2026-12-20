@@ -51,6 +51,9 @@ def to_tr_title(text):
         title_words.append(first + rest)
     return ' '.join(title_words)
 
+def enc(val):
+    return urllib.parse.quote(str(val), safe='')
+
 def build_sitemap():
     print("Loading data...")
     lisans_data = load_data(LISANS_JS, 'DATA_LISANS')
@@ -66,13 +69,13 @@ def build_sitemap():
 
     # 2. Education Types (AÖF, Uzaktan, Örgün)
     for tip in ['AÖF', 'Uzaktan', 'Örgün']:
-        urls.add((f"{BASE_URL}?tab=lisans&tur={tip}", '0.85', 'weekly'))
-        urls.add((f"{BASE_URL}?tab=onlisans&tur={tip}", '0.85', 'weekly'))
+        urls.add((f"{BASE_URL}?tab=lisans&tur={enc(tip)}", '0.85', 'weekly'))
+        urls.add((f"{BASE_URL}?tab=onlisans&tur={enc(tip)}", '0.85', 'weekly'))
 
     # 3. Score Types (TYT belongs to onlisans, SAY/EA/SÖZ/DİL belong to lisans)
     urls.add((f"{BASE_URL}?tab=onlisans&puan=TYT", '0.85', 'weekly'))
     for puan in ['SAY', 'EA', 'SÖZ', 'DİL']:
-        urls.add((f"{BASE_URL}?tab=lisans&puan={puan}", '0.85', 'weekly'))
+        urls.add((f"{BASE_URL}?tab=lisans&puan={enc(puan)}", '0.85', 'weekly'))
 
     # 4. Extract Unique Cities and Universities
     cities = set()
@@ -112,34 +115,34 @@ def build_sitemap():
 
     # Add all Cities for YKS
     for city in sorted(cities):
-        q_city = city.replace(' ', '%20')
+        q_city = enc(city)
         urls.add((f"{YKS_URL}?tab=lisans&sehir={q_city}", '0.8', 'weekly'))
         urls.add((f"{YKS_URL}?tab=onlisans&sehir={q_city}", '0.8', 'weekly'))
 
     # Add all Universities for YKS
     for univ in sorted(universities):
-        q_univ = univ.replace(' ', '%20')
+        q_univ = enc(univ)
         urls.add((f"{YKS_URL}?tab=lisans&q={q_univ}", '0.8', 'weekly'))
         urls.add((f"{YKS_URL}?tab=onlisans&q={q_univ}", '0.75', 'weekly'))
 
     # Add Lisans Departments explicitly under tab=lisans
     for dept in sorted(lisans_depts):
-        q_dept = dept.replace(' ', '%20')
+        q_dept = enc(dept)
         urls.add((f"{YKS_URL}?tab=lisans&q={q_dept}", '0.8', 'weekly'))
 
     # Add Önlisans Departments explicitly under tab=onlisans
     for dept in sorted(onlisans_depts):
-        q_dept = dept.replace(' ', '%20')
+        q_dept = enc(dept)
         urls.add((f"{YKS_URL}?tab=onlisans&q={q_dept}", '0.8', 'weekly'))
 
     # Major Cities + Score Types
     major_cities = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Adana', 'Konya', 'Eskişehir', 'Kocaeli', 'Gaziantep', 'Samsun', 'Trabzon', 'Kayseri', 'Osmaniye']
     for mc in major_cities:
         if mc in cities:
-            q_mc = mc.replace(' ', '%20')
+            q_mc = enc(mc)
             urls.add((f"{YKS_URL}?tab=onlisans&sehir={q_mc}&puan=TYT", '0.75', 'weekly'))
             for puan in ['SAY', 'EA', 'SÖZ']:
-                urls.add((f"{YKS_URL}?tab=lisans&sehir={q_mc}&puan={puan}", '0.75', 'weekly'))
+                urls.add((f"{YKS_URL}?tab=lisans&sehir={q_mc}&puan={enc(puan)}", '0.75', 'weekly'))
 
     # ============================================================
     # 6. 2026 DGS (Dikey Geçiş Sınavı) URLs (under dgs.html)
@@ -149,10 +152,10 @@ def build_sitemap():
     urls.add((DGS_URL, '0.95', 'daily'))
     urls.add((f"{DGS_URL}?ek=only_ek", '0.9', 'daily'))
     for puan in ['SAY', 'EA', 'SÖZ']:
-        urls.add((f"{DGS_URL}?puan={puan}", '0.85', 'weekly'))
-        urls.add((f"{DGS_URL}?ek=only_ek&puan={puan}", '0.85', 'weekly'))
+        urls.add((f"{DGS_URL}?puan={enc(puan)}", '0.85', 'weekly'))
+        urls.add((f"{DGS_URL}?ek=only_ek&puan={enc(puan)}", '0.85', 'weekly'))
     for tur in ['Devlet', 'Vakıf', 'KKTC']:
-        urls.add((f"{DGS_URL}?tur={tur}", '0.8', 'weekly'))
+        urls.add((f"{DGS_URL}?tur={enc(tur)}", '0.8', 'weekly'))
 
     # Load DGS Mapping for Önlisans Mezuniyet Alanları
     DGS_MAPPING_JS = os.path.join(REPO_ROOT, 'data', 'dgs_mapping.js')
@@ -165,8 +168,7 @@ def build_sitemap():
             for item in dgs_mezuniyet:
                 name = item.get('name', '')
                 if name and len(name) > 2:
-                    q_m = name.replace(' ', '%20')
-                    urls.add((f"{DGS_URL}?mezuniyet={q_m}", '0.8', 'weekly'))
+                    urls.add((f"{DGS_URL}?mezuniyet={enc(name)}", '0.8', 'weekly'))
 
     # ============================================================
     # 7. 2026 TUS (Tıpta Uzmanlık Eğitimi Giriş Sınavı) URLs
@@ -197,11 +199,9 @@ def build_sitemap():
                 if b: tus_branches.add(b)
                 if c: tus_cities.add(c)
             for b in sorted(tus_branches):
-                q_b = urllib.parse.quote(b)
-                urls.add((f"{TUS_URL}?brans={q_b}", '0.8', 'weekly'))
+                urls.add((f"{TUS_URL}?brans={enc(b)}", '0.8', 'weekly'))
             for c in sorted(tus_cities):
-                q_c = urllib.parse.quote(c)
-                urls.add((f"{TUS_URL}?sehir={q_c}", '0.75', 'weekly'))
+                urls.add((f"{TUS_URL}?sehir={enc(c)}", '0.75', 'weekly'))
 
     # ============================================================
     # 8. 2026 Mühendislik Tamamlama & ÖZYES URLs
@@ -222,7 +222,7 @@ def build_sitemap():
     # ============================================================
     DUS_URL = f"{BASE_URL}dus.html"
     urls.add((DUS_URL, '0.95', 'daily'))
-    urls.add((f"{DUS_URL}?tur=ÜNİ", '0.9', 'daily'))
+    urls.add((f"{DUS_URL}?tur={enc('ÜNİ')}", '0.9', 'daily'))
     urls.add((f"{DUS_URL}?tur=YBU", '0.85', 'weekly'))
 
     DUS_PROGRAMS_JS = os.path.join(REPO_ROOT, 'data', 'dus_programs.js')
@@ -235,14 +235,14 @@ def build_sitemap():
             dus_branches = sorted({p.get('brans', '') for p in dus_data if p.get('brans')})
             dus_cities = sorted({p.get('city', '') for p in dus_data if p.get('city')})
             for b in dus_branches:
-                urls.add((f"{DUS_URL}?brans={urllib.parse.quote(b)}", '0.85', 'weekly'))
+                urls.add((f"{DUS_URL}?brans={enc(b)}", '0.85', 'weekly'))
             for c in dus_cities:
-                urls.add((f"{DUS_URL}?sehir={urllib.parse.quote(c)}", '0.75', 'weekly'))
+                urls.add((f"{DUS_URL}?sehir={enc(c)}", '0.75', 'weekly'))
 
     EUS_URL = f"{BASE_URL}eus.html"
     urls.add((EUS_URL, '0.95', 'daily'))
     urls.add((f"{EUS_URL}?tur=Devlet", '0.85', 'weekly'))
-    urls.add((f"{EUS_URL}?tur=Vakıf", '0.8', 'weekly'))
+    urls.add((f"{EUS_URL}?tur={enc('Vakıf')}", '0.8', 'weekly'))
 
     # ============================================================
     # 10. 2026/2 KPSS URLs
@@ -251,6 +251,10 @@ def build_sitemap():
     urls.add((KPSS_URL, '0.95', 'daily'))
     for lvl in ['lisans', 'onlisans', 'ortaogretim']:
         urls.add((f"{KPSS_URL}?level={lvl}", '0.9', 'daily'))
+    for nit in ['4001', '3001', '2001', '6225', '7257', '7300', '6551']:
+        urls.add((f"{KPSS_URL}?nit={nit}", '0.85', 'daily'))
+    for tk in ['MERKEZ', 'TAŞRA']:
+        urls.add((f"{KPSS_URL}?teskilat={enc(tk)}", '0.8', 'weekly'))
 
     KPSS_HTML = os.path.join(REPO_ROOT, 'kpss.html')
     if os.path.exists(KPSS_HTML):
@@ -268,11 +272,29 @@ def build_sitemap():
                     if r.get('u'): kpss_kurums.add(r['u'])
                     if r.get('t'): kpss_unvans.add(r['t'])
             for il in sorted(kpss_ils):
-                urls.add((f"{KPSS_URL}?il={urllib.parse.quote(il)}", '0.8', 'weekly'))
+                urls.add((f"{KPSS_URL}?il={enc(il)}", '0.8', 'weekly'))
             for kurum in sorted(kpss_kurums):
-                urls.add((f"{KPSS_URL}?kurum={urllib.parse.quote(kurum)}", '0.8', 'weekly'))
+                urls.add((f"{KPSS_URL}?kurum={enc(kurum)}", '0.8', 'weekly'))
             for unvan in sorted(kpss_unvans):
-                urls.add((f"{KPSS_URL}?unvan={urllib.parse.quote(unvan)}", '0.8', 'weekly'))
+                urls.add((f"{KPSS_URL}?unvan={enc(unvan)}", '0.8', 'weekly'))
+            # Top Lisans & Onlisans mezuniyet codes by matching quota
+            for lvl in ['lisans', 'onlisans']:
+                nit_map = kpss_raw.get('nitelik', {}).get(lvl, {})
+                mezun_map = kpss_raw.get('mezun', {}).get(lvl, {})
+                m_to_n = {}
+                for nc, info in nit_map.items():
+                    for mc in info.get('m', []):
+                        m_to_n.setdefault(mc, set()).add(nc)
+                counts = {}
+                for r in kpss_raw.get('kadrolar', {}).get(lvl, []):
+                    row_nits = set(r.get('n', []))
+                    for mc, nset in m_to_n.items():
+                        if row_nits & nset:
+                            counts[mc] = counts.get(mc, 0) + r.get('a', 0)
+                top_mc = sorted(counts.items(), key=lambda x: -x[1])[:40]
+                for mc, _ in top_mc:
+                    if mc in mezun_map:
+                        urls.add((f"{KPSS_URL}?level={lvl}&mezun={enc(mc)}", '0.8', 'weekly'))
 
     print(f"Total unique URLs generated in sitemap (Portal + KPSS + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
 
@@ -283,7 +305,7 @@ def build_sitemap():
     sorted_urls = sorted(list(urls), key=lambda x: (0 if x[0] == BASE_URL else 1, -float(x[1]), x[0]))
 
     for loc, priority, changefreq in sorted_urls:
-        escaped_loc = urllib.parse.quote(loc, safe=':/?&=')
+        escaped_loc = urllib.parse.quote(loc, safe=':/?&=%')
         xml_loc = escaped_loc.replace('&', '&amp;')
         xml_lines.append('  <url>')
         xml_lines.append(f'    <loc>{xml_loc}</loc>')

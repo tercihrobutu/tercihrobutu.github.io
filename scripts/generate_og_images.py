@@ -32,6 +32,15 @@ def create_og_image(
         card_bg = (43, 24, 80)
         card_border = (126, 75, 185)
         tag_color = (216, 180, 254)
+    elif theme == "kpss":
+        bg_top = (15, 23, 42)          # Slate 900
+        bg_bottom = (30, 58, 138)      # Blue 900
+        glow_primary = (37, 99, 235, 50)    # Blue 600
+        glow_secondary = (16, 185, 129, 30) # Emerald
+        accent_color = (37, 99, 235)        # Blue 600
+        card_bg = (23, 37, 84)
+        card_border = (59, 130, 246)
+        tag_color = (96, 165, 250)
     else: # yks
         bg_top = (10, 25, 47)          # Deep Navy
         bg_bottom = (15, 45, 85)       # Oceanic Blue
@@ -174,14 +183,30 @@ if __name__ == "__main__":
         badge_text="2026 RESMİ TERCİH PORTALI",
         badge_color=(79, 70, 229), # Indigo 600
         title_text="2026 Tercih Robotu Portalı",
-        subtitle_text="ÖSYM 2026 YKS ve DGS Yerleştirme Sonuçları, Taban Puanlar ve Sıralamalar",
+        subtitle_text="ÖSYM KPSS 2026/2, DUS, EUS, TUS, DGS ve YKS Resmi Verileri Tek Ekranda",
         metrics=[
-            ("DGS 2026", "7.060 Program & 15.873 Boş Kontenjan"),
-            ("YKS 2026", "21.479 Lisans & Önlisans Programı"),
-            ("%100 Ücretsiz", "Resmi ÖSYM Verileriyle Anlık Analiz"),
+            ("KPSS 2026/2", "1.822 Kadro & 3.778 Kontenjan"),
+            ("DUS • TUS • EUS", "Sağlık Uzmanlık & Ek Sonuçlar"),
+            ("YKS & DGS 2026", "Taban Puanlar & %100 Ücretsiz"),
         ],
         footer_tagline="Hızlı • Reklamsız • Güncel",
         theme="portal"
+    )
+
+    # 4. KPSS Robotu (kpss.html) -> og-image-kpss.jpg
+    create_og_image(
+        filename="og-image-kpss.jpg",
+        badge_text="ÖSYM KPSS 2026/2 TERCİH KILAVUZU",
+        badge_color=(37, 99, 235), # Blue 600
+        title_text="2026/2 KPSS Tercih Robotu",
+        subtitle_text="Lisans, Ön Lisans & Ortaöğretim Kadroları, Bölüm Eşleştirici ve Nitelikler",
+        metrics=[
+            ("3.778 Kontenjan", "1.822 Kadro • 100 Kurum • 81 İl"),
+            ("Tüm Düzeyler", "2.180 Lisans • 1.030 Ön Lis. • 568 Ort."),
+            ("1.223 Nitelik Kodu", "4001/3001/2001 & Özel Koşullar"),
+        ],
+        footer_tagline="Ücretsiz • Reklamsız • Tercih Listem",
+        theme="kpss"
     )
 
     # 2. DGS Robotu (dgs.html) -> og-image-dgs.jpg
