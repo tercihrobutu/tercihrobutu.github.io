@@ -29,7 +29,7 @@ let minScore = null;
 let maxScore = null;
 let selectedHistory = '';
 let searchQuery = '';
-let sortBy = 'score_26_1_desc';
+let sortBy = 'score_26_2_desc';
 let currentPage = 1;
 const itemsPerPage = 50;
 let favorites = JSON.parse(localStorage.getItem('dus_favs_2026_2') || '[]');
@@ -339,8 +339,8 @@ function setupEventListeners() {
       if (filterMaxScore) filterMaxScore.value = '';
       selectedHistory = '';
       if (filterHistory) filterHistory.value = '';
-      sortBy = 'score_26_1_desc';
-      if (sortBySelect) sortBySelect.value = 'score_26_1_desc';
+      sortBy = 'score_26_2_desc';
+      if (sortBySelect) sortBySelect.value = 'score_26_2_desc';
       currentPage = 1;
       render();
     });
@@ -392,9 +392,12 @@ function matchesBaseFilters(item, ignoreTur = false) {
   if (selectedBrans && item.brans !== selectedBrans) return false;
   if (selectedCities.length > 0 && !selectedCities.includes(item.city)) return false;
 
-  if (selectedHistory === 'has_score' && item.latest_score_val === null) return false;
+  if (selectedHistory === 'has_26_2_score' && item.min_2026_2_val === null) return false;
+  if (selectedHistory === 'has_overflow' && !item.has_overflow_2026_2) return false;
+  if (selectedHistory === 'has_bos' && (item.bos_2026_2 || 0) <= 0) return false;
+  if (selectedHistory === 'has_score' && item.min_2026_1_val === null && item.min_2025_2_val === null && item.min_2025_1_val === null) return false;
   if (selectedHistory === 'has_26_1' && !item.has_2026_1) return false;
-  if (selectedHistory === 'no_score' && item.latest_score_val !== null) return false;
+  if (selectedHistory === 'no_score' && (item.min_2026_1_val !== null || item.min_2025_2_val !== null || item.min_2025_1_val !== null)) return false;
 
   const scoreVal = item.latest_score_val;
   if (minScore !== null && (scoreVal === null || scoreVal < minScore)) return false;
@@ -402,7 +405,7 @@ function matchesBaseFilters(item, ignoreTur = false) {
 
   if (searchQuery) {
     const fullText = turkishNormalize(
-      item.kurum + ' ' + item.brans + ' ' + item.city + ' ' + item.tur_tag + ' ' + (item.ref_code_2026_1 || '')
+      item.kurum + ' ' + item.brans + ' ' + item.city + ' ' + item.tur_tag + ' ' + (item.code_2026_2 || '') + ' ' + (item.ref_code_2026_1 || '')
     );
     if (!fullText.includes(searchQuery)) return false;
   }
@@ -414,6 +417,15 @@ function getFilteredData() {
   let filtered = programsData.filter(item => matchesBaseFilters(item, false));
 
   filtered.sort((a, b) => {
+    if (sortBy === 'score_26_2_desc') {
+      const diff = (b.min_2026_2_val || 0) - (a.min_2026_2_val || 0);
+      return diff !== 0 ? diff : (b.latest_score_val || 0) - (a.latest_score_val || 0);
+    }
+    if (sortBy === 'score_26_2_asc') {
+      const av = a.min_2026_2_val ?? 999;
+      const bv = b.min_2026_2_val ?? 999;
+      return av - bv;
+    }
     if (sortBy === 'score_26_1_desc') {
       const diff = (b.min_2026_1_val || 0) - (a.min_2026_1_val || 0);
       return diff !== 0 ? diff : (b.latest_score_val || 0) - (a.latest_score_val || 0);
@@ -502,13 +514,25 @@ function render() {
       if (item.tur.includes('İçişleri')) turShort = 'Jandarma';
     }
 
-    const ek26_1Display = item.has_2026_1_ek
-      ? `<div style="font-weight:700; color:#a78bfa; font-size:0.86rem;">${item.min_2026_1_ek}</div><div style="font-size:0.68rem; color:var(--text-muted);">Ek (${item.yer_2026_1_ek}/${item.kont_2026_1_ek})</div>`
-      : `<div style="color:var(--text-muted); font-size:0.85rem;">—</div>`;
+    const refSub = item.code_2026_2
+      ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">ÖSYM Kodu: ${item.code_2026_2}</div>`
+      : (item.ref_code_2026_1 ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">2026/1 Kodu: ${item.ref_code_2026_1}</div>` : '');
 
-    const refSub = item.ref_code_2026_1
-      ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">2026/1 Kodu: ${item.ref_code_2026_1}</div>`
-      : '';
+    let kont26_2Html = `<span class="badge" style="background:rgba(14,165,233,0.18); color:#38bdf8; border:1px solid rgba(14,165,233,0.4); font-size:0.84rem; padding:3px 9px; font-weight:800;">${item.kont_2026_2}</span>`;
+    if (item.has_2026_2) {
+      if (item.bos_2026_2 > 0) {
+        kont26_2Html += `<div style="font-size:0.68rem; color:#f87171; font-weight:700; margin-top:3px;">Y:${item.yer_2026_2} • ${item.bos_2026_2} Boş</div>`;
+      } else if (item.has_overflow_2026_2) {
+        kont26_2Html += `<div style="font-size:0.68rem; color:#fbbf24; font-weight:700; margin-top:3px;" title="Eşit puanla kontenjan üstü yerleşen">Y:${item.yer_2026_2_raw} (+Ek)</div>`;
+      } else {
+        kont26_2Html += `<div style="font-size:0.68rem; color:#10b981; margin-top:3px;">Y:${item.yer_2026_2}/${item.kont_2026_2} Doldu</div>`;
+      }
+    }
+
+    let cell26_1 = formatScoreCell(item.has_2026_1, item.min_2026_1, item.max_2026_1, item.kont_2026_1, item.yer_2026_1, false);
+    if (item.has_2026_1_ek) {
+      cell26_1 += `<div style="font-size:0.68rem; color:#a78bfa; margin-top:2px;">Ek: ${item.min_2026_1_ek}</div>`;
+    }
 
     tr.innerHTML = `
       <td>
@@ -525,11 +549,9 @@ function render() {
         <div style="font-weight:700; color:#38bdf8; font-size:0.88rem; line-height:1.3;">${item.brans}</div>
       </td>
       <td style="text-align:center;"><span class="badge ${turBadgeClass}" style="font-size:0.7rem; padding:2px 6px;">${turShort}</span></td>
-      <td style="text-align:center;">
-        <span class="badge" style="background:rgba(14,165,233,0.18); color:#38bdf8; border:1px solid rgba(14,165,233,0.4); font-size:0.84rem; padding:3px 9px; font-weight:800;">${item.kont_2026_2}</span>
-      </td>
-      <td style="text-align:right;">${formatScoreCell(item.has_2026_1, item.min_2026_1, item.max_2026_1, item.kont_2026_1, item.yer_2026_1, true)}</td>
-      <td style="text-align:right;">${ek26_1Display}</td>
+      <td style="text-align:center;">${kont26_2Html}</td>
+      <td style="text-align:right;">${formatScoreCell(item.has_2026_2, item.min_2026_2, item.max_2026_2, item.kont_2026_2, item.yer_2026_2_raw || item.yer_2026_2, true)}</td>
+      <td style="text-align:right;">${cell26_1}</td>
       <td style="text-align:right;">${formatScoreCell(item.has_2025_2, item.min_2025_2, item.max_2025_2, item.kont_2025_2, item.yer_2025_2, false)}</td>
       <td style="text-align:right;">${formatScoreCell(item.has_2025_1, item.min_2025_1, item.max_2025_1, item.kont_2025_1, item.yer_2025_1, false)}</td>
       <td style="text-align:center;">
@@ -548,22 +570,23 @@ function showTrendModal(id) {
   if (!item) return;
 
   if (trendModalTitle) trendModalTitle.innerHTML = `📈 ${item.brans} - ${item.kurum}`;
-  if (trendModalSub) trendModalSub.innerHTML = `İl: <strong>${item.city}</strong> | Kadro Türü: <strong>${item.tur_tag}</strong> | 2026/2 Kontenjan: <strong>${item.kont_2026_2}</strong>`;
+  if (trendModalSub) trendModalSub.innerHTML = `ÖSYM Kodu: <strong>${item.code_2026_2 || '—'}</strong> | İl: <strong>${item.city}</strong> | Kadro Türü: <strong>${item.tur_tag}</strong>`;
 
   let trendRowsHtml = `
     <div style="background:var(--bg-primary); border-radius:12px; padding:16px; margin-bottom:16px;">
       <h4 style="color:#38bdf8; margin-bottom:12px; font-size:0.95rem;">📊 2025–2026 Dönemsel Taban/Tavan Puan ve Kontenjan Karşılaştırması</h4>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:10px;">
         
-        <div style="background:rgba(14,165,233,0.12); border:2px solid #38bdf8; border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.74rem; color:#38bdf8; font-weight:800;">2026/2 KILAVUZ</div>
-          <div style="font-size:1.4rem; font-weight:800; color:#38bdf8; margin:4px 0;">${item.kont_2026_2} Kont.</div>
-          <div style="font-size:0.74rem; color:var(--text-secondary);">Aktif Tercih Dönemi</div>
+        <div style="background:rgba(16,185,129,0.12); border:2px solid #10b981; border-radius:10px; padding:12px; text-align:center;">
+          <div style="font-size:0.74rem; color:#10b981; font-weight:800;">2026/2 SONUÇ</div>
+          <div style="font-size:1.3rem; font-weight:800; color:#10b981; margin:4px 0;">${item.min_2026_2 || '--'}</div>
+          <div style="font-size:0.74rem; color:var(--text-secondary);">Yerl: ${item.yer_2026_2_raw || item.yer_2026_2}/${item.kont_2026_2} | Boş: ${item.bos_2026_2 ?? 0}</div>
+          ${item.max_2026_2 && item.max_2026_2 !== '--' ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Tavan: ${item.max_2026_2}</div>` : ''}
         </div>
 
-        <div style="background:var(--bg-card); border:1.5px solid #10b981; border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.74rem; color:#10b981; font-weight:800;">2026 1. Dönem</div>
-          <div style="font-size:1.25rem; font-weight:800; color:#10b981; margin:4px 0;">${item.min_2026_1}</div>
+        <div style="background:var(--bg-card); border:1.5px solid #38bdf8; border-radius:10px; padding:12px; text-align:center;">
+          <div style="font-size:0.74rem; color:#38bdf8; font-weight:800;">2026 1. Dönem</div>
+          <div style="font-size:1.25rem; font-weight:800; color:#38bdf8; margin:4px 0;">${item.min_2026_1}</div>
           <div style="font-size:0.74rem; color:var(--text-secondary);">${item.has_2026_1 ? `Yerleşen: ${item.yer_2026_1}/${item.kont_2026_1}` : 'Kadro Açılmadı'}</div>
           ${item.max_2026_1 && item.max_2026_1 !== '--' ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Tavan: ${item.max_2026_1}</div>` : ''}
         </div>
@@ -587,14 +610,14 @@ function showTrendModal(id) {
     </div>
   `;
 
-  const avg = item.branch_avg_26_1 || item.branch_avg_25_2 || item.branch_avg_25_1;
-  const avgLabel = item.branch_avg_26_1 ? '2026/1' : (item.branch_avg_25_2 ? '2025/2' : '2025/1');
+  const avg = item.branch_avg_26_2 || item.branch_avg_26_1 || item.branch_avg_25_2 || item.branch_avg_25_1;
+  const avgLabel = item.branch_avg_26_2 ? '2026/2' : (item.branch_avg_26_1 ? '2026/1' : (item.branch_avg_25_2 ? '2025/2' : '2025/1'));
   if (avg) {
-    const scoreToCompare = item.latest_score_val;
+    const scoreToCompare = item.min_2026_2_val ?? item.latest_score_val;
     const diff = scoreToCompare ? (scoreToCompare - avg).toFixed(2) : null;
     const diffText = diff !== null
       ? (diff >= 0 ? `+${diff} Puan (Dal Ortalamasının Üstünde)` : `${diff} Puan (Dal Ortalamasının Altında)`)
-      : 'Bu Kadroda Son Dönem Puanı Yok';
+      : 'Bu Kadroda Puan Oluşmadı';
     const diffColor = diff !== null ? (diff >= 0 ? '#10b981' : '#f87171') : 'var(--text-muted)';
 
     trendRowsHtml += `
@@ -603,7 +626,7 @@ function showTrendModal(id) {
           <div>
             <div style="font-size:0.82rem; color:var(--text-secondary);">Türkiye Geneli <strong>${item.brans}</strong> Genel Ortalaması (${avgLabel}):</div>
             <div style="font-size:1.2rem; font-weight:800; color:#38bdf8;">${avg} Puan</div>
-            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">2026/1: ${item.branch_avg_26_1 ?? '—'} | 2025/2: ${item.branch_avg_25_2 ?? '—'} | 2025/1: ${item.branch_avg_25_1 ?? '—'}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:2px;">2026/2: ${item.branch_avg_26_2 ?? '—'} | 2026/1: ${item.branch_avg_26_1 ?? '—'} | 2025/2: ${item.branch_avg_25_2 ?? '—'} | 2025/1: ${item.branch_avg_25_1 ?? '—'}</div>
           </div>
           <div style="text-align:right;">
             <div style="font-size:0.82rem; color:var(--text-secondary);">Bu Programın Konumu:</div>
@@ -677,9 +700,9 @@ function renderFavModal() {
       <td style="color:#38bdf8; font-weight:700;">${item.brans}</td>
       <td style="text-align:center;">${item.tur}</td>
       <td style="text-align:center; font-weight:800; color:#38bdf8;">${item.kont_2026_2}</td>
-      <td style="text-align:right; font-weight:700; color:#10b981;">${item.min_2026_1 !== '--' ? item.min_2026_1 : '—'}</td>
+      <td style="text-align:right; font-weight:700; color:#10b981;">${item.min_2026_2 && item.min_2026_2 !== '--' ? item.min_2026_2 : '—'}</td>
+      <td style="text-align:right;">${item.min_2026_1 !== '--' ? item.min_2026_1 : '—'}</td>
       <td style="text-align:right;">${item.min_2025_2 !== '--' ? item.min_2025_2 : '—'}</td>
-      <td style="text-align:right;">${item.min_2025_1 !== '--' ? item.min_2025_1 : '—'}</td>
       <td><button class="btn" style="color:#f87171; padding:4px 8px;" onclick="toggleFav('${item.id}')">✕</button></td>
     `;
     favTableBody.appendChild(tr);
@@ -707,27 +730,28 @@ function exportFavsXLSX() {
       const item = programsData.find(p => p.id === fav.id) || fav;
       return {
         'Sıra': idx + 1,
+        'ÖSYM Kodu': item.code_2026_2 || '',
         'İl': item.city,
         'Kurum / Fakülte': item.kurum,
         'Uzmanlık Dalı': item.brans,
         'Kadro Türü': item.tur_tag,
         '2026/2 Kontenjan': item.kont_2026_2,
+        '2026/2 Yerleşen': item.yer_2026_2_raw || item.yer_2026_2,
+        '2026/2 Boş': item.bos_2026_2,
+        '2026/2 Taban Puanı': item.min_2026_2,
+        '2026/2 Tavan Puanı': item.max_2026_2,
         '2026/1 Taban Puanı': item.min_2026_1,
-        '2026/1 Tavan Puanı': item.max_2026_1,
         '2026/1 Ek Taban Puanı': item.min_2026_1_ek,
         '2025/2 Taban Puanı': item.min_2025_2,
-        '2025/2 Tavan Puanı': item.max_2025_2,
-        '2025/1 Taban Puanı': item.min_2025_1,
-        '2025/1 Tavan Puanı': item.max_2025_1,
-        '2026/1 Referans Kodu': item.ref_code_2026_1 || ''
+        '2025/1 Taban Puanı': item.min_2025_1
       };
     });
 
     const worksheet = XLSX.utils.json_to_sheet(data);
     worksheet['!cols'] = [
-      { wch: 6 }, { wch: 16 }, { wch: 44 }, { wch: 28 }, { wch: 22 },
-      { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 },
-      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+      { wch: 6 }, { wch: 13 }, { wch: 16 }, { wch: 44 }, { wch: 28 }, { wch: 22 },
+      { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 16 }, { wch: 16 },
+      { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
     ];
 
     const workbook = XLSX.utils.book_new();
@@ -779,15 +803,15 @@ function exportFavsPDF() {
         toAscii(item.brans),
         toAscii(item.tur),
         String(item.kont_2026_2),
+        item.min_2026_2 && item.min_2026_2 !== '--' ? item.min_2026_2 : '-',
         item.min_2026_1 !== '--' ? item.min_2026_1 : '-',
-        item.min_2025_2 !== '--' ? item.min_2025_2 : '-',
-        item.min_2025_1 !== '--' ? item.min_2025_1 : '-'
+        item.min_2025_2 !== '--' ? item.min_2025_2 : '-'
       ];
     });
 
     doc.autoTable({
       startY: 24,
-      head: [['#', 'Il', 'Kurum / Dis Hekimligi Fakultesi', 'Uzmanlik Dali', 'Kadro', '26/2 Kont.', '2026/1 Taban', '2025/2 Taban', '2025/1 Taban']],
+      head: [['#', 'Il', 'Kurum / Dis Hekimligi Fakultesi', 'Uzmanlik Dali', 'Kadro', '26/2 Kont.', '2026/2 Taban', '2026/1 Taban', '2025/2 Taban']],
       body: tableData,
       theme: 'grid',
       headStyles: {
@@ -833,7 +857,7 @@ function exportFavsPDF() {
 // SHARE & COPY FUNCTIONS
 // ============================================================
 function shareSiteWhatsApp() {
-  const text = `🦷 2026 DUS 2. Dönem Tercihleri Başladı (11-17 Aralık 2026)! 51 ilde 428 kadro, 895 kontenjan ve 2026/1 - 2025/2 - 2025/1 taban puanları karşılaştırmalı olarak ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/dus.html`;
+  const text = `🦷 2026 DUS 2. Dönem Yerleştirme Sonuçları Açıklandı! 430 kadroda 897 kontenjana 918 hekim yerleşti, 429 kadroda resmi taban puanları oluştu. 2026/2 ve geçmiş dönem puanları ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/dus.html`;
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
 }
@@ -868,7 +892,7 @@ function shareFavsWhatsApp() {
   let text = `🦷 2026 DUS 2. Dönem Tercih Listem (${favorites.length}/30 Program):\n\n`;
   favorites.forEach((fav, i) => {
     const item = programsData.find(p => p.id === fav.id) || fav;
-    const score = item.min_2026_1 !== '--' ? `(26/1: ${item.min_2026_1})` : (item.min_2025_2 !== '--' ? `(25/2: ${item.min_2025_2})` : '');
+    const score = item.min_2026_2 && item.min_2026_2 !== '--' ? `(26/2 Taban: ${item.min_2026_2})` : (item.min_2026_1 !== '--' ? `(26/1: ${item.min_2026_1})` : '');
     text += `${i + 1}. ${item.kurum} | ${item.brans} [${item.city}] [Kont: ${item.kont_2026_2}] ${score}\n`;
   });
   text += `\n🔗 DUS Tercih Robotu: https://tercihrobutu.github.io/dus.html`;

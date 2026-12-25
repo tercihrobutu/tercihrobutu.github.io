@@ -33,8 +33,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "63,99170",
     "max_2023_val": 63.9917,
     "avg_2023": 66.99,
-    "latest_score_val": 68.28026,
-    "latest_score_str": "68,28026"
+    "latest_score_val": 69.863,
+    "latest_score_str": "69,863",
+    "code_2026": "500000101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "69,863",
+    "min_2026_val": 69.863,
+    "max_2026": "70,72517",
+    "max_2026_val": 70.72517,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_02",
@@ -70,8 +79,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "67,38456",
     "max_2023_val": 67.38456,
     "avg_2023": 66.99,
-    "latest_score_val": 69.70632,
-    "latest_score_str": "69,70632"
+    "latest_score_val": 77.62253,
+    "latest_score_str": "77,62253",
+    "code_2026": "103400101",
+    "has_2026": true,
+    "yer_2026": 1,
+    "bos_2026": 0,
+    "min_2026": "77,62253",
+    "min_2026_val": 77.62253,
+    "max_2026": "77,62253",
+    "max_2026_val": 77.62253,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_03",
@@ -107,8 +125,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "73,03932",
     "max_2023_val": 73.03932,
     "avg_2023": 66.99,
-    "latest_score_val": 71.55441,
-    "latest_score_str": "71,55441"
+    "latest_score_val": 69.863,
+    "latest_score_str": "69,863",
+    "code_2026": "103500101",
+    "has_2026": true,
+    "yer_2026": 4,
+    "bos_2026": 0,
+    "min_2026": "69,863",
+    "min_2026_val": 69.863,
+    "max_2026": "71,80288",
+    "max_2026_val": 71.80288,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_04",
@@ -144,8 +171,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "67,38456",
     "max_2023_val": 67.38456,
     "avg_2023": 66.99,
-    "latest_score_val": 70.11701,
-    "latest_score_str": "70,11701"
+    "latest_score_val": 69.43192,
+    "latest_score_str": "69,43192",
+    "code_2026": "104100101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "69,43192",
+    "min_2026_val": 69.43192,
+    "max_2026": "72,66505",
+    "max_2026_val": 72.66505,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_05",
@@ -181,8 +217,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "74,17027",
     "max_2023_val": 74.17027,
     "avg_2023": 66.99,
-    "latest_score_val": 72.58112,
-    "latest_score_str": "72,58112"
+    "latest_score_val": 73.31168,
+    "latest_score_str": "73,31168",
+    "code_2026": "104800101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "73,31168",
+    "min_2026_val": 73.31168,
+    "max_2026": "73,74276",
+    "max_2026_val": 73.74276,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_06",
@@ -218,8 +263,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "72,58694",
     "max_2023_val": 72.58694,
     "avg_2023": 66.99,
-    "latest_score_val": 67.24221,
-    "latest_score_str": "67,24221"
+    "latest_score_val": 67.49204,
+    "latest_score_str": "67,49204",
+    "code_2026": "105300101",
+    "has_2026": true,
+    "yer_2026": 1,
+    "bos_2026": 0,
+    "min_2026": "67,49204",
+    "min_2026_val": 67.49204,
+    "max_2026": "67,49204",
+    "max_2026_val": 67.49204,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_07",
@@ -255,8 +309,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "--",
     "max_2023_val": null,
     "avg_2023": 66.99,
-    "latest_score_val": 66.21549,
-    "latest_score_str": "66,21549"
+    "latest_score_val": 67.92312,
+    "latest_score_str": "67,92312",
+    "code_2026": "106200101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "67,92312",
+    "min_2026_val": 67.92312,
+    "max_2026": "73,31168",
+    "max_2026_val": 73.31168,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_08",
@@ -292,8 +355,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "68,96789",
     "max_2023_val": 68.96789,
     "avg_2023": 66.99,
-    "latest_score_val": 73.19715,
-    "latest_score_str": "73,19715"
+    "latest_score_val": 72.66505,
+    "latest_score_str": "72,66505",
+    "code_2026": "107200101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "72,66505",
+    "min_2026_val": 72.66505,
+    "max_2026": "74,38939",
+    "max_2026_val": 74.38939,
+    "avg_2026": 70.58
   },
   {
     "id": "EUS26_09",
@@ -329,8 +401,17 @@ window.DATA_EUS_PROGRAMS = [
     "max_2023": "--",
     "max_2023_val": null,
     "avg_2023": 66.99,
-    "latest_score_val": 66.21549,
-    "latest_score_str": "66,21549"
+    "latest_score_val": 67.06095,
+    "latest_score_str": "67,06095",
+    "code_2026": "109400101",
+    "has_2026": true,
+    "yer_2026": 2,
+    "bos_2026": 0,
+    "min_2026": "67,06095",
+    "min_2026_val": 67.06095,
+    "max_2026": "67,06095",
+    "max_2026_val": 67.06095,
+    "avg_2026": 70.58
   }
 ];
 window.DATA_EUS_HISTORY_ONLY = [

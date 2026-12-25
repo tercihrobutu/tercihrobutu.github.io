@@ -18,8 +18,13 @@ console.log(`✓ Total 2026 Programs: ${progs.length}`);
 if (progs.length !== 9) throw new Error(`Expected 9 programs, got ${progs.length}`);
 
 const totalKont = progs.reduce((acc, p) => acc + (p.kont_2026 || 0), 0);
-console.log(`✓ Total 2026 Kontenjan: ${totalKont}`);
-if (totalKont !== 18) throw new Error(`Expected 18 total kontenjan, got ${totalKont}`);
+const totalYer = progs.reduce((acc, p) => acc + (p.yer_2026 || 0), 0);
+const totalBos = progs.reduce((acc, p) => acc + (p.bos_2026 || 0), 0);
+const with26Score = progs.filter(p => p.min_2026_val !== null).length;
+console.log(`✓ Total 2026 Kontenjan: ${totalKont} | Yerleşen: ${totalYer} | Boş: ${totalBos} | Taban Oluşan: ${with26Score}`);
+if (totalKont !== 18 || totalYer !== 18 || totalBos !== 0 || with26Score !== 9) {
+  throw new Error('Unexpected 2026 EUS result totals');
+}
 
 const devletCnt = progs.filter(p => p.tur === 'Devlet').length;
 const vakifCnt = progs.filter(p => p.tur === 'Vakıf').length;

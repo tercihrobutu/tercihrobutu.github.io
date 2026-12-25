@@ -24,7 +24,7 @@ const historyOnlyData = window.DATA_EUS_HISTORY_ONLY || [];
 let selectedTur = '';
 let selectedCity = '';
 let searchQuery = '';
-let sortBy = 'score_25_desc';
+let sortBy = 'score_26_desc';
 let favorites = JSON.parse(localStorage.getItem('eus_favs_2026') || '[]');
 
 const searchInput = document.getElementById('searchInput');
@@ -153,8 +153,8 @@ function setupEventListeners() {
       if (filterTur) filterTur.value = '';
       selectedCity = '';
       if (filterCity) filterCity.value = '';
-      sortBy = 'score_25_desc';
-      if (sortBySelect) sortBySelect.value = 'score_25_desc';
+      sortBy = 'score_26_desc';
+      if (sortBySelect) sortBySelect.value = 'score_26_desc';
       render();
     });
   }
@@ -184,13 +184,15 @@ function getFilteredData() {
     if (selectedTur && item.tur !== selectedTur) return false;
     if (selectedCity && item.city !== selectedCity) return false;
     if (searchQuery) {
-      const fullText = turkishNormalize(item.kurum + ' ' + item.brans + ' ' + item.city + ' ' + item.tur);
+      const fullText = turkishNormalize(item.kurum + ' ' + item.brans + ' ' + item.city + ' ' + item.tur + ' ' + (item.code_2026 || ''));
       if (!fullText.includes(searchQuery)) return false;
     }
     return true;
   });
 
   filtered.sort((a, b) => {
+    if (sortBy === 'score_26_desc') return (b.min_2026_val || 0) - (a.min_2026_val || 0);
+    if (sortBy === 'score_26_asc') return (a.min_2026_val ?? 999) - (b.min_2026_val ?? 999);
     if (sortBy === 'score_25_desc') return (b.min_2025_val || 0) - (a.min_2025_val || 0);
     if (sortBy === 'score_25_asc') return (a.min_2025_val ?? 999) - (b.min_2025_val ?? 999);
     if (sortBy === 'kont_26_desc') return (b.kont_2026 || 0) - (a.kont_2026 || 0);
@@ -221,7 +223,7 @@ function render() {
   tableBody.innerHTML = '';
 
   if (filtered.length === 0) {
-    tableBody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:40px; color:var(--text-muted);">Aramanıza uygun EUS programı bulunamadı.</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="11" style="text-align:center; padding:40px; color:var(--text-muted);">Aramanıza uygun EUS programı bulunamadı.</td></tr>`;
     return;
   }
 
@@ -241,7 +243,7 @@ function render() {
       <td class="cell-city"><strong>${item.city}</strong></td>
       <td class="cell-univ">
         <div style="font-weight:700; color:var(--text-primary); font-size:0.9rem;">${item.kurum}</div>
-        ${item.ref_code_2025 ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">2025 Kodu: ${item.ref_code_2025}</div>` : ''}
+        ${item.code_2026 ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">2026 Kodu: ${item.code_2026}</div>` : (item.ref_code_2025 ? `<div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;">2025 Kodu: ${item.ref_code_2025}</div>` : '')}
       </td>
       <td class="cell-prog">
         <div style="font-weight:700; color:#a78bfa; font-size:0.9rem;">${item.brans}</div>
@@ -249,9 +251,11 @@ function render() {
       <td style="text-align:center;">${turBadge}</td>
       <td style="text-align:center;">
         <span class="badge" style="background:rgba(139,92,246,0.2); color:#a78bfa; border:1px solid rgba(139,92,246,0.45); font-size:0.86rem; padding:3px 10px; font-weight:800;">${item.kont_2026}</span>
+        ${item.has_2026 ? `<div style="font-size:0.68rem; color:#10b981; margin-top:3px;">Y:${item.yer_2026}/${item.kont_2026} Doldu</div>` : ''}
       </td>
-      <td style="text-align:right;">${formatYearCell(item.has_2025, item.min_2025, item.max_2025, item.kont_2025, item.yer_2025, '#10b981')}</td>
-      <td style="text-align:right;">${formatYearCell(item.has_2024, item.min_2024, item.max_2024, item.kont_2024, item.yer_2024, '#38bdf8')}</td>
+      <td style="text-align:right;">${formatYearCell(item.has_2026, item.min_2026, item.max_2026, item.kont_2026, item.yer_2026, '#10b981')}</td>
+      <td style="text-align:right;">${formatYearCell(item.has_2025, item.min_2025, item.max_2025, item.kont_2025, item.yer_2025, '#38bdf8')}</td>
+      <td style="text-align:right;">${formatYearCell(item.has_2024, item.min_2024, item.max_2024, item.kont_2024, item.yer_2024, 'var(--text-secondary)')}</td>
       <td style="text-align:right;">${formatYearCell(item.has_2023, item.min_2023, item.max_2023, item.kont_2023, item.yer_2023, '#fbbf24')}</td>
       <td style="text-align:center;">
         <button class="btn-trend" onclick="showTrendModal('${item.id}')" title="Yıllara Göre Değişim Analizi">📈 Analiz</button>
@@ -290,26 +294,27 @@ function showTrendModal(id) {
   if (!item) return;
 
   if (trendModalTitle) trendModalTitle.innerHTML = `📈 ${item.kurum}`;
-  if (trendModalSub) trendModalSub.innerHTML = `İl: <strong>${item.city}</strong> | Uzmanlık Alanı: <strong>${item.brans}</strong> | 2026 Kontenjan: <strong>${item.kont_2026}</strong>`;
+  if (trendModalSub) trendModalSub.innerHTML = `ÖSYM Kodu: <strong>${item.code_2026 || '—'}</strong> | İl: <strong>${item.city}</strong> | Uzmanlık Alanı: <strong>${item.brans}</strong>`;
 
   const trendHtml = `
     <div style="background:var(--bg-primary); border-radius:12px; padding:16px; margin-bottom:16px;">
       <h4 style="color:#a78bfa; margin-bottom:12px; font-size:0.95rem;">📊 2023–2026 Yılları Kontenjan ve Taban/Tavan Puan Değişimi</h4>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:10px;">
-        <div style="background:rgba(139,92,246,0.12); border:2px solid #a78bfa; border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.75rem; color:#a78bfa; font-weight:800;">2026 KILAVUZ</div>
-          <div style="font-size:1.35rem; font-weight:800; color:#a78bfa; margin:4px 0;">${item.kont_2026} Kont.</div>
-          <div style="font-size:0.74rem; color:var(--text-secondary);">Aktif Tercih Dönemi</div>
+        <div style="background:rgba(16,185,129,0.12); border:2px solid #10b981; border-radius:10px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:#10b981; font-weight:800;">2026 SONUÇ</div>
+          <div style="font-size:1.3rem; font-weight:800; color:#10b981; margin:4px 0;">${item.min_2026 || '--'}</div>
+          <div style="font-size:0.74rem; color:var(--text-secondary);">Yerleşen: ${item.yer_2026 ?? 0}/${item.kont_2026} (Doldu)</div>
+          ${item.max_2026 && item.max_2026 !== '--' ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Tavan: ${item.max_2026}</div>` : ''}
         </div>
-        <div style="background:var(--bg-card); border:1.5px solid #10b981; border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.75rem; color:#10b981; font-weight:800;">2025 EUS</div>
-          <div style="font-size:1.25rem; font-weight:800; color:#10b981; margin:4px 0;">${item.min_2025}</div>
+        <div style="background:var(--bg-card); border:1.5px solid #38bdf8; border-radius:10px; padding:12px; text-align:center;">
+          <div style="font-size:0.75rem; color:#38bdf8; font-weight:800;">2025 EUS</div>
+          <div style="font-size:1.25rem; font-weight:800; color:#38bdf8; margin:4px 0;">${item.min_2025}</div>
           <div style="font-size:0.74rem; color:var(--text-secondary);">${item.has_2025 ? `Yerleşen: ${item.yer_2025}/${item.kont_2025}` : 'Kontenjan Yok'}</div>
           ${item.max_2025 && item.max_2025 !== '--' ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Tavan: ${item.max_2025}</div>` : ''}
         </div>
         <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:12px; text-align:center;">
-          <div style="font-size:0.75rem; color:#38bdf8; font-weight:800;">2024 EUS</div>
-          <div style="font-size:1.25rem; font-weight:800; color:#38bdf8; margin:4px 0;">${item.min_2024}</div>
+          <div style="font-size:0.75rem; color:var(--text-secondary); font-weight:800;">2024 EUS</div>
+          <div style="font-size:1.25rem; font-weight:800; color:var(--text-primary); margin:4px 0;">${item.min_2024}</div>
           <div style="font-size:0.74rem; color:var(--text-secondary);">${item.has_2024 ? `Yerleşen: ${item.yer_2024}/${item.kont_2024}` : 'Kontenjan Yok'}</div>
           ${item.max_2024 && item.max_2024 !== '--' ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Tavan: ${item.max_2024}</div>` : ''}
         </div>
@@ -323,8 +328,9 @@ function showTrendModal(id) {
     </div>
     <div style="background:rgba(139,92,246,0.08); border:1px solid rgba(139,92,246,0.25); border-radius:10px; padding:14px; font-size:0.86rem; color:var(--text-secondary);">
       <strong>Türkiye Geneli Klinik Eczacılık Taban Ortalamaları:</strong>
-      2025: <strong style="color:#10b981;">${item.avg_2025}</strong> |
-      2024: <strong style="color:#38bdf8;">${item.avg_2024}</strong> |
+      2026: <strong style="color:#10b981;">${item.avg_2026 ?? '70.58'}</strong> |
+      2025: <strong style="color:#38bdf8;">${item.avg_2025}</strong> |
+      2024: <strong style="color:var(--text-primary);">${item.avg_2024}</strong> |
       2023: <strong style="color:#fbbf24;">${item.avg_2023}</strong>
     </div>
   `;
@@ -381,9 +387,9 @@ function renderFavModal() {
       <td><strong>${item.kurum}</strong></td>
       <td style="color:#a78bfa; font-weight:700;">${item.brans}</td>
       <td style="text-align:center; font-weight:800; color:#a78bfa;">${item.kont_2026}</td>
-      <td style="text-align:right; font-weight:700; color:#10b981;">${item.min_2025}</td>
-      <td style="text-align:right; color:#38bdf8;">${item.min_2024}</td>
-      <td style="text-align:right; color:#fbbf24;">${item.min_2023}</td>
+      <td style="text-align:right; font-weight:700; color:#10b981;">${item.min_2026 || '—'}</td>
+      <td style="text-align:right; color:#38bdf8;">${item.min_2025}</td>
+      <td style="text-align:right;">${item.min_2024}</td>
       <td><button class="btn" style="color:#f87171; padding:4px 8px;" onclick="toggleFav('${item.id}')">✕</button></td>
     `;
     favTableBody.appendChild(tr);
@@ -407,23 +413,24 @@ function exportFavsXLSX() {
       const item = programsData.find(p => p.id === fav.id) || fav;
       return {
         'Sıra': idx + 1,
+        '2026 ÖSYM Kodu': item.code_2026 || '',
         'İl': item.city,
         'Üniversite / Fakülte': item.kurum,
         'Uzmanlık Alanı': item.brans,
         'Tür': item.tur,
         '2026 Kontenjan': item.kont_2026,
+        '2026 Yerleşen': item.yer_2026 ?? '-',
+        '2026 Taban Puanı': item.min_2026 || '--',
+        '2026 Tavan Puanı': item.max_2026 || '--',
         '2025 Taban Puanı': item.min_2025,
-        '2025 Tavan Puanı': item.max_2025,
         '2024 Taban Puanı': item.min_2024,
-        '2024 Tavan Puanı': item.max_2024,
-        '2023 Taban Puanı': item.min_2023,
-        '2023 Tavan Puanı': item.max_2023
+        '2023 Taban Puanı': item.min_2023
       };
     });
     const worksheet = XLSX.utils.json_to_sheet(data);
     worksheet['!cols'] = [
-      { wch: 6 }, { wch: 14 }, { wch: 42 }, { wch: 20 }, { wch: 10 },
-      { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
+      { wch: 6 }, { wch: 14 }, { wch: 14 }, { wch: 42 }, { wch: 20 }, { wch: 10 },
+      { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }
     ];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'EUS 2026 Tercih');
@@ -460,13 +467,13 @@ function exportFavsPDF() {
       const item = programsData.find(p => p.id === fav.id) || fav;
       return [
         idx + 1, toAscii(item.city), toAscii(item.kurum), toAscii(item.brans),
-        String(item.kont_2026), item.min_2025, item.min_2024, item.min_2023
+        String(item.kont_2026), item.min_2026 || '-', item.min_2025, item.min_2024, item.min_2023
       ];
     });
 
     doc.autoTable({
       startY: 24,
-      head: [['#', 'Il', 'Universite / Eczacilik Fakultesi', 'Uzmanlik Alani', '2026 Kont.', '2025 Taban', '2024 Taban', '2023 Taban']],
+      head: [['#', 'Il', 'Universite / Eczacilik Fakultesi', 'Uzmanlik Alani', '2026 Kont.', '2026 Taban', '2025 Taban', '2024 Taban', '2023 Taban']],
       body: tableData,
       theme: 'grid',
       headStyles: { fillColor: [124, 58, 237], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5, halign: 'center' },
@@ -481,7 +488,7 @@ function exportFavsPDF() {
 }
 
 function shareSiteWhatsApp() {
-  const text = `💊 2026 EUS Tercihleri Başladı (11-17 Aralık 2026)! 9 fakültede 18 Klinik Eczacılık kontenjanı ve 2025-2024-2023 resmi taban puanları karşılaştırmalı olarak ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/eus.html`;
+  const text = `💊 2026 EUS Yerleştirme Sonuçları Açıklandı! 9 fakültede 18 Klinik Eczacılık kontenjanının tamamı doldu (%100), 2026 taban puan ortalaması 70.58. 2023-2026 resmi taban puanları ışık hızında ve reklamsız burada:\n\n👉 https://tercihrobutu.github.io/eus.html`;
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
 }
 
@@ -514,7 +521,7 @@ function shareFavsWhatsApp() {
   let text = `💊 2026 EUS Tercih Listem (${favorites.length} Program):\n\n`;
   favorites.forEach((fav, i) => {
     const item = programsData.find(p => p.id === fav.id) || fav;
-    text += `${i + 1}. ${item.kurum} [${item.city}] (2026 Kont: ${item.kont_2026} | 2025: ${item.min_2025})\n`;
+    text += `${i + 1}. ${item.kurum} [${item.city}] (2026 Kont: ${item.kont_2026} | 2026 Taban: ${item.min_2026 || '--'} | 2025: ${item.min_2025})\n`;
   });
   text += `\n🔗 EUS Tercih Robotu: https://tercihrobutu.github.io/eus.html`;
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
