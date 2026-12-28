@@ -68,6 +68,18 @@ Herhangi bir sınav için **yeni ÖSYM yerleştirme / ek yerleştirme sonucu** i
 - **Canlı Analiz Paneli (`analytics-panel.js`)** tüm 7 sınava eklendi (`KPSS` dahili sekme ve `📊 Grafikte Gör →` ile).
 - `sitemap.xml`: `2.748` URL.
 
-## 4. Genel Kurallar
+## 4. Yeni Tercih Modülü Tasarım Standardı (`kpss.html` Referansı)
+Bundan sonra eklenecek **yeni sınav / tercih modülleri**, mevcut eski sayfaları bozmadan **`kpss.html` tasarım biçimini** referans alarak oluşturulmalıdır:
+- **Görsel Dil & Tema**: Tailwind CSS CDN + Inter font, koyu/açık tema (`dark` sınıfı, `localStorage` kalıcı), yuvarlatılmış modern kartlar (`rounded-2xl`), temiz başlık ve üst navigasyon (masaüstü yatay menü + mobilde yatay kaydırılabilir portal menüsü).
+- **Üst Alan (Hero + Duyuru/Paylaşım Şeridi)**: Takvim/sonuç duyuru bandı, WhatsApp paylaşım + filtreli link kopyalama + resmi ÖSYM bağlantısı, 4 adet özet KPI kartı.
+- **Sekmeli Görünüm Yapısı**:
+  1. `Kadro / Program Arama` (ana filtreler, eşleştirici, Min/Max puan filtresi, çoklu il seçimi, masaüstü tablo + **mobilde kart görünümü**)
+  2. `📊 Grafik & Analiz [Canlı]` (4 dinamik özet kartı + 4 Chart.js grafiği + tablo üstünde `📊 Grafikte Gör →` tek tık geçiş butonu)
+  3. `Koşul / Nitelik Sözlüğü` (aranabilir özel koşul ve nitelik kodu açıklamaları)
+  4. `Tercih Listem (0/30)` (yerel kayıt, sıralama, özel koşul uyarısı, CSV/PDF/yazdırma çıktısı)
+- **URL & SEO**: Tüm filtreler `URLSearchParams` ile paylaşılabilir/derin linklenebilir olmalı; `canonical`, Open Graph (`1200x630`), Twitter Card ve `@graph` JSON-LD (`WebSite`, `Dataset`, `WebApplication`, `BreadcrumbList`, `FAQPage`) tam kurulmalı.
+- **Mevcut Modüller**: Eski çalışan sayfalar (`dus`, `eus`, `tus`, `dgs`, `yks`, `ozyes`, `muhendislik`) kullanıcı açıkça istemedikçe `kpss.html` tasarımına yeniden yazılmaz; mevcut yapıları ve ortak `analytics-panel.js` modülleri korunur.
+
+## 5. Genel Kurallar
 - Kullanıcı açıkça istemedikçe çalışan frontend mantığını veya başka sınav dosyalarını değiştirme.
 - Yeni bir yayın yapmadan önce kullanıcı **GitHub Desktop** üzerinden commit & push yapacağını hatırlat (CLI push yetki hatası verebilir).
