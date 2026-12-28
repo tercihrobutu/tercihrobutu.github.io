@@ -180,32 +180,32 @@ if __name__ == "__main__":
     # 1. Genel Portal (index.html) -> og-image.jpg
     create_og_image(
         filename="og-image.jpg",
-        badge_text="2026 RESMİ TERCİH PORTALI",
+        badge_text="2026 RESMİ SONUÇLAR AÇIKLANDI",
         badge_color=(79, 70, 229), # Indigo 600
         title_text="2026 Tercih Robotu Portalı",
-        subtitle_text="ÖSYM KPSS 2026/2, DUS, EUS, TUS, DGS ve YKS Resmi Verileri Tek Ekranda",
+        subtitle_text="KPSS 2026/2, DUS 2026/2, EUS, TUS, DGS ve YKS Resmi Taban Puanları",
         metrics=[
-            ("KPSS 2026/2", "1.822 Kadro & 3.778 Kontenjan"),
-            ("DUS • TUS • EUS", "Sağlık Uzmanlık & Ek Sonuçlar"),
-            ("YKS & DGS 2026", "Taban Puanlar & %100 Ücretsiz"),
+            ("KPSS 2026/2", "3.778 Yerleşen • %100 Doluluk"),
+            ("DUS & EUS 2026", "DUS 918 • EUS 18 Yerleşen"),
+            ("Canlı Grafikler", "TUS • DGS • YKS • ÖZYES"),
         ],
-        footer_tagline="Hızlı • Reklamsız • Güncel",
+        footer_tagline="Ücretsiz • Reklamsız • Güncel",
         theme="portal"
     )
 
     # 4. KPSS Robotu (kpss.html) -> og-image-kpss.jpg
     create_og_image(
         filename="og-image-kpss.jpg",
-        badge_text="ÖSYM KPSS 2026/2 TERCİH KILAVUZU",
+        badge_text="KPSS 2026/2 RESMİ SONUÇLARI AÇIKLANDI",
         badge_color=(37, 99, 235), # Blue 600
-        title_text="2026/2 KPSS Tercih Robotu",
-        subtitle_text="Lisans, Ön Lisans & Ortaöğretim Kadroları, Bölüm Eşleştirici ve Nitelikler",
+        title_text="2026/2 KPSS Taban Puanları",
+        subtitle_text="Lisans, Ön Lisans & Ortaöğretim Resmi Yerleştirme Puanları ve Canlı Analiz",
         metrics=[
-            ("3.778 Kontenjan", "1.822 Kadro • 100 Kurum • 81 İl"),
-            ("Tüm Düzeyler", "2.180 Lisans • 1.030 Ön Lis. • 568 Ort."),
-            ("1.223 Nitelik Kodu", "4001/3001/2001 & Özel Koşullar"),
+            ("3.778 Yerleşen", "1.822 Kadro • %100 Doluluk • 0 Boş"),
+            ("Ort. Taban 86,57", "En Düşük 68,50 • Tavan 99,45"),
+            ("Canlı Grafik", "Bölüm, İl, Kurum & Nitelik Analizi"),
         ],
-        footer_tagline="Ücretsiz • Reklamsız • Tercih Listem",
+        footer_tagline="Ücretsiz • Reklamsız • Resmi ÖSYM",
         theme="kpss"
     )
 
