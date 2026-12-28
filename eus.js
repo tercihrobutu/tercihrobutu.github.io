@@ -64,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateFavBadge();
   setupEventListeners();
   checkURLParams();
+  initAnalytics();
   render();
   renderHistoryOnlyBox();
 });
@@ -218,6 +219,7 @@ function formatYearCell(hasData, minStr, maxStr, kont, yer, color) {
 function render() {
   const filtered = getFilteredData();
   if (filteredCountEl) filteredCountEl.textContent = filtered.length.toLocaleString('tr-TR');
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
 
   if (!tableBody) return;
   tableBody.innerHTML = '';
@@ -525,4 +527,197 @@ function shareFavsWhatsApp() {
   });
   text += `\n🔗 EUS Tercih Robotu: https://tercihrobutu.github.io/eus.html`;
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+function initAnalytics() {
+  if (!window.TercihAnalytics) return;
+  const h = window.TercihAnalytics.helpers;
+
+  window.TercihAnalytics.init({
+    examKey: 'eus',
+    title: '2026-EUS Klinik Eczacılık Canlı Analiz',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => getFilteredData(),
+    kpis(rows) {
+      const scores26 = rows
+        .map(r => ({ score: h.parseScore(r.min_2026_val), kurum: r.kurum }))
+        .filter(x => x.score !== null && x.score > 0);
+      const tavan26 = rows
+        .map(r => ({ score: h.parseScore(r.max_2026_val), kurum: r.kurum }))
+        .filter(x => x.score !== null && x.score > 0);
+
+      let minItem = null;
+      let maxTavanItem = null;
+      let sum26 = 0;
+      for (const x of scores26) {
+        if (!minItem || x.score < minItem.score) minItem = x;
+        sum26 += x.score;
+      }
+      for (const x of tavan26) {
+        if (!maxTavanItem || x.score > maxTavanItem.score) maxTavanItem = x;
+      }
+      const avg26 = scores26.length ? sum26 / scores26.length : null;
+
+      const totalKont = rows.reduce((s, r) => s + (Number(r.kont_2026) || 0), 0);
+      const totalYer = rows.reduce((s, r) => s + (Number(r.yer_2026) || 0), 0);
+      const totalBos = rows.reduce((s, r) => s + (Number(r.bos_2026) || 0), 0);
+      const pct = totalKont > 0 ? (totalYer / totalKont) * 100 : 0;
+
+      return [
+        {
+          label: 'En Düşük Taban (2026)',
+          value: minItem ? h.fmtScore(minItem.score) : '—',
+          sub: minItem ? h.shortLabel(minItem.kurum.replace(' Eczacılık Fakültesi', ''), 28) : 'Veri yok',
+          color: '#38bdf8'
+        },
+        {
+          label: 'Ortalama Taban (2026)',
+          value: avg26 !== null ? h.fmtScore(avg26) : '—',
+          sub: `${h.fmtNum(scores26.length)} fakülte ortalaması`,
+          color: '#a78bfa'
+        },
+        {
+          label: 'En Yüksek Tavan (2026)',
+          value: maxTavanItem ? h.fmtScore(maxTavanItem.score) : '—',
+          sub: maxTavanItem ? h.shortLabel(maxTavanItem.kurum.replace(' Eczacılık Fakültesi', ''), 28) : 'Veri yok',
+          color: '#10b981'
+        },
+        {
+          label: 'Doluluk / Yerleşen',
+          value: `${h.fmtNum(totalYer)} / ${h.fmtNum(totalKont)}`,
+          sub: `%${pct.toFixed(0)} doluluk (${h.fmtNum(totalBos)} boş)`,
+          color: '#f59e0b'
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'Üniversitelere Göre 2026 Taban Puanları',
+        type: 'bar',
+        getData(rows) {
+          const items = rows
+            .map(r => ({
+              name: r.kurum,
+              short: h.shortLabel(r.kurum.replace(' Eczacılık Fakültesi', ''), 24),
+              val: h.parseScore(r.min_2026_val)
+            }))
+            .filter(x => x.val !== null && x.val > 0)
+            .sort((a, b) => b.val - a.val);
+          if (!items.length) return null;
+          const minV = Math.min(...items.map(x => x.val));
+          return {
+            labels: items.map(x => x.short),
+            fullLabels: items.map(x => x.name),
+            horizontal: true,
+            showLegend: false,
+            xMin: Math.max(0, Math.floor(minV - 2)),
+            datasets: [{
+              label: '2026 Taban',
+              data: items.map(x => Number(x.val.toFixed(3))),
+              backgroundColor: 'rgba(139, 92, 246, 0.78)',
+              borderColor: '#a78bfa',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: v => `${h.fmtScore(v, 3)} puan`
+          };
+        }
+      },
+      {
+        title: 'Yıllara Göre Ortalama Taban Puan Trendi (2023–2026)',
+        type: 'line',
+        getData(rows) {
+          const years = [
+            { label: '2023', field: 'min_2023_val' },
+            { label: '2024', field: 'min_2024_val' },
+            { label: '2025', field: 'min_2025_val' },
+            { label: '2026', field: 'min_2026_val' }
+          ];
+          const points = years.map(y => {
+            const vals = rows.map(r => h.parseScore(r[y.field])).filter(v => v !== null && v > 0);
+            return {
+              label: y.label,
+              avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null,
+              count: vals.length
+            };
+          });
+          const validAvgs = points.map(p => p.avg).filter(v => v !== null);
+          if (!validAvgs.length) return null;
+          return {
+            labels: points.map(p => p.label),
+            fullLabels: points.map(p => `${p.label} EUS (${p.count} fakülte)`),
+            horizontal: false,
+            showLegend: false,
+            yMin: Math.floor(Math.min(...validAvgs) - 2),
+            yMax: Math.ceil(Math.max(...validAvgs) + 2),
+            datasets: [{
+              label: 'Ortalama Taban',
+              data: points.map(p => (p.avg !== null ? Number(p.avg.toFixed(2)) : null)),
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.18)',
+              pointBackgroundColor: '#10b981',
+              pointBorderColor: '#fff',
+              pointRadius: 5,
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              spanGaps: true
+            }],
+            formatValue: v => (v !== null ? `${h.fmtScore(v, 2)} puan` : 'Veri yok')
+          };
+        }
+      },
+      {
+        title: 'İllere Göre Kontenjan Dağılımı',
+        type: 'bar',
+        getData(rows) {
+          const entries = h.topN(rows, r => r.city, r => r.kont_2026, 12).filter(([, v]) => v > 0);
+          if (!entries.length) return null;
+          return {
+            labels: entries.map(([k]) => h.shortLabel(k, 22)),
+            fullLabels: entries.map(([k]) => k),
+            horizontal: true,
+            showLegend: false,
+            datasets: [{
+              label: '2026 Kontenjan',
+              data: entries.map(([, v]) => v),
+              backgroundColor: 'rgba(56, 189, 248, 0.78)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: v => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Üniversite Türü Dağılımı (Devlet / Vakıf)',
+        type: 'doughnut',
+        getData(rows) {
+          const entries = h.topN(rows, r => r.tur || 'Diğer', () => 1, 5).filter(([, v]) => v > 0);
+          if (!entries.length) return null;
+          const palette = {
+            Devlet: 'rgba(16, 185, 129, 0.85)',
+            Vakıf: 'rgba(245, 158, 11, 0.85)'
+          };
+          const fallbackColors = ['#8b5cf6', '#38bdf8', '#f43f5e'];
+          return {
+            labels: entries.map(([k]) => k),
+            fullLabels: entries.map(([k, v]) => `${k} (${h.fmtNum(v)} fakülte)`),
+            showLegend: true,
+            datasets: [{
+              label: 'Fakülte Sayısı',
+              data: entries.map(([, v]) => v),
+              backgroundColor: entries.map(([k], i) => palette[k] || fallbackColors[i % fallbackColors.length]),
+              borderWidth: 1,
+              borderColor: 'rgba(15, 23, 42, 0.4)'
+            }],
+            formatValue: v => `${h.fmtNum(v)} fakülte`
+          };
+        }
+      }
+    ]
+  });
 }

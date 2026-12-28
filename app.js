@@ -289,6 +289,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupTrendModal();
   checkURLParams();
   populateCityFilter();
+  initAnalyticsPanel();
   render();
 });
 
@@ -932,9 +933,180 @@ function buildCondBadges(codesStr, progName) {
   ).join('');
 }
 
+function initAnalyticsPanel() {
+  if (!window.TercihAnalytics) return;
+  const h = window.TercihAnalytics.helpers;
+  const getQuota = (r) => Number(
+    r.quota_total || ((r.quota_genel || 0) + (r.quota_kadin34 || 0) + (r.quota_okul1 || 0) + (r.quota_sehit_gazi || 0))
+  ) || 0;
+
+  window.TercihAnalytics.init({
+    examKey: 'yks',
+    title: '2026 YKS Canlı Puan, Sıralama & Kontenjan Analizi',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => getFilteredData(),
+    kpis: (rows) => {
+      let ekMin = Infinity, ekMinRow = null, ekSum = 0, ekCount = 0;
+      let ilkMin = Infinity, ilkMinRow = null, ilkSum = 0, ilkCount = 0;
+      let bestRank = Infinity, bestRankRow = null;
+      let totalQuota = 0, totalEkQuota = 0;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        totalQuota += getQuota(r);
+        totalEkQuota += Number(r.ek_kont_total || r.ek_kont_genel || 0) || 0;
+
+        const ekVal = h.parseScore(r.ek_min_puan);
+        if (ekVal !== null && ekVal > 0) {
+          ekSum += ekVal;
+          ekCount++;
+          if (ekVal < ekMin) { ekMin = ekVal; ekMinRow = r; }
+        }
+
+        const ilkVal = h.parseScore(r.score);
+        if (ilkVal !== null && ilkVal > 0) {
+          ilkSum += ilkVal;
+          ilkCount++;
+          if (ilkVal < ilkMin) { ilkMin = ilkVal; ilkMinRow = r; }
+        }
+
+        const rk = parseInt(r.rank, 10);
+        if (Number.isFinite(rk) && rk > 0 && rk < bestRank) {
+          bestRank = rk;
+          bestRankRow = r;
+        }
+      }
+
+      const useEk = ekCount > 0;
+      const minVal = useEk ? ekMin : ilkMin;
+      const minRow = useEk ? ekMinRow : ilkMinRow;
+      const avgVal = useEk ? (ekSum / ekCount) : (ilkCount > 0 ? ilkSum / ilkCount : null);
+      const scoreCount = useEk ? ekCount : ilkCount;
+      const scoreSource = useEk ? '2026 Ek Taban' : '2026 İlk Taban';
+
+      return [
+        {
+          label: 'En Düşük Taban',
+          value: minRow ? h.fmtScore(minVal, 2) : '—',
+          sub: minRow ? `${scoreSource}: ${h.shortLabel(minRow.univ + ' – ' + minRow.prog, 40)}` : 'Puan verisi yok',
+          color: '#34d399'
+        },
+        {
+          label: 'Ortalama Taban',
+          value: avgVal !== null ? h.fmtScore(avgVal, 2) : '—',
+          sub: scoreCount > 0 ? `${h.fmtNum(scoreCount)} program (${scoreSource})` : 'Puan verisi yok',
+          color: '#818cf8'
+        },
+        {
+          label: 'En İyi Başarı Sırası',
+          value: bestRankRow ? h.fmtNum(bestRank) : '—',
+          sub: bestRankRow ? `İlk Yerl.: ${h.shortLabel(bestRankRow.univ + ' – ' + bestRankRow.prog, 40)}` : 'Sıralama verisi yok',
+          color: '#38bdf8'
+        },
+        {
+          label: 'Toplam Kontenjan',
+          value: h.fmtNum(totalQuota),
+          sub: `${h.fmtNum(rows.length)} program • Ek: ${h.fmtNum(totalEkQuota)}`,
+          color: '#f59e0b'
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'En Çok Kontenjan Veren 10 Üniversite',
+        getData: (rows) => {
+          const items = h.topN(rows, r => r.univ, getQuota, 10);
+          return {
+            labels: items.map(([k]) => h.shortLabel(k, 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(99, 102, 241, 0.82)',
+              borderRadius: 4
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        getData: (rows) => {
+          const items = h.topN(rows, r => r.city, getQuota, 10);
+          return {
+            labels: items.map(([k]) => h.shortLabel(k, 24)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(16, 185, 129, 0.82)',
+              borderRadius: 4
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjanlı 10 Bölüm',
+        getData: (rows) => {
+          const items = h.topN(rows, r => r.prog, getQuota, 10);
+          return {
+            labels: items.map(([k]) => h.shortLabel(k, 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(56, 189, 248, 0.82)',
+              borderRadius: 4
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Puan Türü Dağılımı (SAY / EA / SÖZ / DİL / TYT)',
+        type: 'doughnut',
+        getData: (rows) => {
+          const order = ['SAY', 'EA', 'SÖZ', 'DİL', 'TYT'];
+          const colorMap = {
+            SAY: '#6366f1',
+            EA: '#10b981',
+            'SÖZ': '#f59e0b',
+            'DİL': '#ec4899',
+            TYT: '#38bdf8'
+          };
+          const counts = new Map();
+          for (let i = 0; i < rows.length; i++) {
+            const st = rows[i].score_type || 'Diğer';
+            counts.set(st, (counts.get(st) || 0) + 1);
+          }
+          const keys = [
+            ...order.filter(k => counts.has(k)),
+            ...[...counts.keys()].filter(k => !order.includes(k))
+          ];
+          return {
+            labels: keys,
+            fullLabels: keys,
+            datasets: [{
+              label: 'Program Sayısı',
+              data: keys.map(k => counts.get(k)),
+              backgroundColor: keys.map(k => colorMap[k] || '#94a3b8'),
+              borderWidth: 0
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} program`
+          };
+        }
+      }
+    ]
+  });
+}
+
 function render() {
   const filtered = getFilteredData();
   filteredCountEl.textContent = filtered.length.toLocaleString('tr-TR');
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
 
   const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
   if (currentPage > totalPages) currentPage = totalPages;

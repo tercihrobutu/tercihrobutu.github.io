@@ -118,6 +118,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMultiSelectEvents();
   setupTrendModal();
   checkURLParams();
+  initAnalyticsPanel();
   render();
 });
 
@@ -446,6 +447,7 @@ function buildCondBadges(codesStr, progName) {
 
 function render() {
   const filtered = getFilteredData();
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   if (currentPage > totalPages) currentPage = totalPages;
@@ -1075,4 +1077,212 @@ function updateURLParams() {
   const str = params.toString();
   const newURL = window.location.pathname + (str ? '?' + str : '');
   window.history.replaceState({}, '', newURL);
+}
+
+// ============================================================
+// LIVE ANALYTICS PANEL (analytics-panel.js)
+// ============================================================
+function initAnalyticsPanel() {
+  if (!window.TercihAnalytics) return;
+  const h = window.TercihAnalytics.helpers;
+
+  const isEkMode = () => {
+    const val = filterEk ? filterEk.value : 'all';
+    return val === 'only_ek' || val === 'ek_bos' || val === 'ek_dolan' || val === 'ek_puan_olusan';
+  };
+
+  const cleanUnivName = (name) => {
+    return String(name || 'Belirtilmemiş')
+      .replace(/\s*\((?:Devlet|Vakıf|KKTC|Yurtdışı)[^)]*\)\s*/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  const getQuotaVal = (r) => isEkMode() ? Number(r.ek_kont_2026 || 0) : Number(r.kont || 0);
+  const getPlacedVal = (r) => isEkMode() ? Number(r.ek_yerlesen_2026 || 0) : Number(r.yerlesen || 0);
+  const getQuotaLabel = () => isEkMode() ? 'Ek Kontenjan' : 'Toplam Kontenjan';
+
+  const getScoreInfo = (rows) => {
+    const ek = isEkMode();
+    const minField = ek ? 'ek_min_2026_val' : 'puan_2026_val';
+    const maxField = ek ? 'ek_max_2026_val' : 'puan_2026_max_val';
+    const modeLabel = ek ? '2026 Ek' : '2026 İlk';
+
+    let minRow = null, minVal = Infinity;
+    let maxRow = null, maxVal = -Infinity;
+    let sum = 0, count = 0;
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const vMin = h.parseScore(r[minField]);
+      if (vMin !== null && vMin > 0) {
+        sum += vMin;
+        count += 1;
+        if (vMin < minVal) {
+          minVal = vMin;
+          minRow = r;
+        }
+      }
+      const vMax = h.parseScore(r[maxField]) ?? vMin;
+      if (vMax !== null && vMax > 0 && vMax > maxVal) {
+        maxVal = vMax;
+        maxRow = r;
+      }
+    }
+
+    return {
+      modeLabel,
+      minVal: minRow ? minVal : null,
+      minRow,
+      avgVal: count > 0 ? sum / count : null,
+      count,
+      maxVal: maxRow ? maxVal : null,
+      maxRow
+    };
+  };
+
+  window.TercihAnalytics.init({
+    examKey: 'dgs',
+    title: '2026 DGS Canlı Puan & Kontenjan Analizi',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '#tableSection',
+    getRows: () => getFilteredData(),
+    kpis: (rows) => {
+      const info = getScoreInfo(rows);
+      let totalKont = 0;
+      let totalPlaced = 0;
+      for (let i = 0; i < rows.length; i++) {
+        totalKont += getQuotaVal(rows[i]);
+        totalPlaced += getPlacedVal(rows[i]);
+      }
+      const fillRate = totalKont > 0 ? (totalPlaced / totalKont) * 100 : 0;
+
+      return [
+        {
+          label: 'En Düşük Taban',
+          value: info.minVal !== null ? h.fmtScore(info.minVal, 2) : '—',
+          color: '#34d399',
+          sub: info.minRow ? `${info.modeLabel} · ${info.minRow.prog}` : 'Puan oluşan kayıt yok'
+        },
+        {
+          label: 'Ortalama Taban',
+          value: info.avgVal !== null ? h.fmtScore(info.avgVal, 2) : '—',
+          color: '#38bdf8',
+          sub: `${h.fmtNum(info.count)} program (${info.modeLabel})`
+        },
+        {
+          label: 'En Yüksek Tavan',
+          value: info.maxVal !== null ? h.fmtScore(info.maxVal, 2) : '—',
+          color: '#a78bfa',
+          sub: info.maxRow ? `${info.modeLabel} · ${info.maxRow.prog}` : 'Puan oluşan kayıt yok'
+        },
+        {
+          label: 'Toplam Kontenjan / Doluluk',
+          value: `${h.fmtNum(totalKont)}`,
+          color: '#fbbf24',
+          sub: `${h.fmtNum(totalPlaced)} yerleşen (%${fillRate.toFixed(1).replace('.', ',')})`
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'En Çok Kontenjan Veren 10 Üniversite',
+        type: 'bar',
+        getData: (rows) => {
+          const entries = h.topN(rows, r => cleanUnivName(r.univ), getQuotaVal, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: entries.map(([k]) => h.shortLabel(k, 28)),
+            fullLabels: entries.map(([k]) => k),
+            datasets: [{
+              label: getQuotaLabel(),
+              data: entries.map(([, v]) => v),
+              backgroundColor: 'rgba(16, 185, 129, 0.8)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 5
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        type: 'bar',
+        getData: (rows) => {
+          const entries = h.topN(rows, r => r.city || 'Belirtilmemiş', getQuotaVal, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: entries.map(([k]) => h.shortLabel(k, 24)),
+            fullLabels: entries.map(([k]) => k),
+            datasets: [{
+              label: getQuotaLabel(),
+              data: entries.map(([, v]) => v),
+              backgroundColor: 'rgba(56, 189, 248, 0.8)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 5
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjanlı 10 Lisans Bölümü',
+        type: 'bar',
+        getData: (rows) => {
+          const entries = h.topN(rows, r => r.prog || 'Belirtilmemiş', getQuotaVal, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: entries.map(([k]) => h.shortLabel(k, 28)),
+            fullLabels: entries.map(([k]) => k),
+            datasets: [{
+              label: getQuotaLabel(),
+              data: entries.map(([, v]) => v),
+              backgroundColor: 'rgba(167, 139, 250, 0.8)',
+              borderColor: '#a78bfa',
+              borderWidth: 1,
+              borderRadius: 5
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Puan Türü Dağılımı (SAY / EA / SÖZ)',
+        type: 'doughnut',
+        getData: (rows) => {
+          const order = ['SAY', 'EA', 'SÖZ'];
+          const counts = {};
+          for (let i = 0; i < rows.length; i++) {
+            const p = rows[i].puan || 'Diğer';
+            counts[p] = (counts[p] || 0) + 1;
+          }
+          const keys = [
+            ...order.filter(k => counts[k] > 0),
+            ...Object.keys(counts).filter(k => !order.includes(k) && counts[k] > 0)
+          ];
+          const colorMap = {
+            SAY: 'rgba(56, 189, 248, 0.85)',
+            EA: 'rgba(167, 139, 250, 0.85)',
+            'SÖZ': 'rgba(251, 191, 36, 0.85)',
+            Diğer: 'rgba(148, 163, 184, 0.85)'
+          };
+          const total = rows.length || 1;
+          return {
+            labels: keys,
+            fullLabels: keys,
+            datasets: [{
+              label: 'Program Sayısı',
+              data: keys.map(k => counts[k]),
+              backgroundColor: keys.map(k => colorMap[k] || 'rgba(16, 185, 129, 0.85)'),
+              borderWidth: 1
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} program (%${((v / total) * 100).toFixed(1).replace('.', ',')})`
+          };
+        }
+      }
+    ]
+  });
 }

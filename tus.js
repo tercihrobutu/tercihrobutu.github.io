@@ -98,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMultiSelectEvents();
   checkURLParams();
   render();
+  initTusAnalytics();
 });
 
 // Theme Initialization
@@ -516,6 +517,7 @@ function render() {
   updateTabBadges();
   const filtered = getFilteredData();
   if (filteredCountEl) filteredCountEl.textContent = filtered.length.toLocaleString('tr-TR');
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
 
   const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
   if (currentPage > totalPages) currentPage = totalPages;
@@ -1052,5 +1054,170 @@ function shareFavsWhatsApp() {
 
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   window.open(url, '_blank');
+}
+
+// ============================================================
+// LIVE ANALYTICS PANEL (analytics-panel.js)
+// ============================================================
+function initTusAnalytics() {
+  if (!window.TercihAnalytics) return;
+  const h = window.TercihAnalytics.helpers;
+  const isEkMode = () => selectedKontType.startsWith('ek_');
+  const getMinScore = (r) => isEkMode() ? h.parseScore(r.ek_min_2026_2_val) : h.parseScore(r.min_2026_2_val);
+  const getMaxScore = (r) => isEkMode() ? h.parseScore(r.ek_max_2026_2_val) : h.parseScore(r.max_2026_2_val);
+  const getKont = (r) => isEkMode() ? (r.ek_kont_2026_2 || 0) : (r.kont_2026_2 ?? r.kont_total ?? 0);
+  const getYer = (r) => isEkMode() ? (r.ek_yer_2026_2 || 0) : (r.yer_2026_2 || 0);
+  const getBos = (r) => isEkMode() ? (r.ek_bos_2026_2 || 0) : (r.bos_2026_2 || 0);
+
+  window.TercihAnalytics.init({
+    examKey: 'tus',
+    title: '2026-TUS 2. Dönem Canlı Puan & Kontenjan Analizi',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => getFilteredData(),
+    kpis: (rows) => {
+      const ekMode = isEkMode();
+      const modeTag = ekMode ? 'Ek Yerleştirme' : 'İlk Yerleştirme';
+      let minRow = null, minVal = Infinity;
+      let maxRow = null, maxVal = -Infinity;
+      let sum = 0, cnt = 0;
+      let totalKont = 0, totalYer = 0, totalBos = 0;
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const s = getMinScore(r);
+        if (s !== null && s > 0) {
+          sum += s;
+          cnt++;
+          if (s < minVal) { minVal = s; minRow = r; }
+        }
+        const m = getMaxScore(r);
+        if (m !== null && m > maxVal) {
+          maxVal = m;
+          maxRow = r;
+        }
+        totalKont += getKont(r);
+        totalYer += getYer(r);
+        totalBos += getBos(r);
+      }
+
+      const avg = cnt > 0 ? sum / cnt : null;
+      const pct = totalKont > 0 ? ((totalYer / totalKont) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      return [
+        {
+          label: 'En Düşük Taban (2026/2)',
+          value: minRow ? h.fmtScore(minVal) : '—',
+          sub: minRow ? `${modeTag} • ${h.shortLabel(minRow.brans + ' - ' + minRow.city, 30)}` : 'Puan oluşan kadro yok',
+          color: '#10b981'
+        },
+        {
+          label: 'Ortalama Taban (2026/2)',
+          value: avg !== null ? h.fmtScore(avg) : '—',
+          sub: `${modeTag} • ${h.fmtNum(cnt)} puanlı kadro`,
+          color: '#38bdf8'
+        },
+        {
+          label: 'En Yüksek Tavan (2026/2)',
+          value: maxRow ? h.fmtScore(maxVal) : '—',
+          sub: maxRow ? `${modeTag} • ${h.shortLabel(maxRow.brans + ' - ' + maxRow.city, 30)}` : 'Puan oluşan kadro yok',
+          color: '#a78bfa'
+        },
+        {
+          label: 'Doluluk / Yerleşen',
+          value: `${h.fmtNum(totalYer)} / ${h.fmtNum(totalKont)}`,
+          sub: `${modeTag} • %${pct} dolu • ${h.fmtNum(totalBos)} boş`,
+          color: totalBos > 0 ? '#f59e0b' : '#10b981'
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'En Yüksek Ort. Taban Puanlı 10 Uzmanlık Dalı',
+        getData: (rows) => {
+          const items = h.groupAvg(rows, r => r.brans, r => getMinScore(r), 10, 1, true);
+          return {
+            labels: items.map(x => h.shortLabel(x[0], 26)),
+            fullLabels: items.map(x => `${x[0]} (${x[2]} kadro)`),
+            datasets: [{
+              label: isEkMode() ? 'Ort. Ek Taban Puanı' : 'Ort. İlk Taban Puanı',
+              data: items.map(x => Number(x[1].toFixed(2))),
+              backgroundColor: 'rgba(16, 185, 129, 0.8)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => h.fmtScore(v)
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 Kurum / Hastane',
+        getData: (rows) => {
+          const items = h.topN(rows, r => r.kurum, r => getKont(r), 10).filter(x => x[1] > 0);
+          return {
+            labels: items.map(x => h.shortLabel(x[0], 26)),
+            fullLabels: items.map(x => x[0]),
+            datasets: [{
+              label: isEkMode() ? 'Ek Kontenjan' : 'İlk Kontenjan',
+              data: items.map(x => x[1]),
+              backgroundColor: 'rgba(56, 189, 248, 0.8)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} Kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        getData: (rows) => {
+          const items = h.topN(rows, r => r.city, r => getKont(r), 10).filter(x => x[1] > 0);
+          return {
+            labels: items.map(x => h.shortLabel(x[0], 22)),
+            fullLabels: items.map(x => x[0]),
+            datasets: [{
+              label: isEkMode() ? 'Ek Kontenjan' : 'İlk Kontenjan',
+              data: items.map(x => x[1]),
+              backgroundColor: 'rgba(167, 139, 250, 0.8)',
+              borderColor: '#a78bfa',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} Kontenjan`
+          };
+        }
+      },
+      {
+        title: '2026/2 Doluluk Dağılımı (Yerleşen / Boş)',
+        type: 'doughnut',
+        getData: (rows) => {
+          const placed = rows.reduce((acc, r) => acc + getYer(r), 0);
+          const empty = rows.reduce((acc, r) => acc + getBos(r), 0);
+          if (placed === 0 && empty === 0) return { labels: [], datasets: [] };
+          return {
+            labels: ['Yerleşen', 'Boş Kalan'],
+            fullLabels: [
+              isEkMode() ? '2026/2 Ek Yerleşen' : '2026/2 İlk Yerleşen',
+              isEkMode() ? '2026/2 Ek Sonrası Boş' : '2026/2 İlk Sonrası Boş'
+            ],
+            datasets: [{
+              data: [placed, empty],
+              backgroundColor: ['rgba(16, 185, 129, 0.85)', 'rgba(239, 68, 68, 0.8)'],
+              borderColor: ['#10b981', '#ef4444'],
+              borderWidth: 1
+            }],
+            formatValue: (v) => {
+              const tot = placed + empty;
+              const p = tot > 0 ? ((v / tot) * 100).toFixed(1).replace('.', ',') : '0,0';
+              return `${h.fmtNum(v)} (%${p})`;
+            }
+          };
+        }
+      }
+    ]
+  });
 }
 

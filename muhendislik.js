@@ -34,6 +34,7 @@ let sortBy = 'min26_desc';
 let currentPage = 1;
 const itemsPerPage = 50;
 let favorites = JSON.parse(localStorage.getItem('muhendislik_favs') || '[]');
+let latestFiltered = [];
 
 // DOM Elements
 const searchInput = document.getElementById('searchInput');
@@ -92,6 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMultiSelectEvents();
   setupFaqAccordion();
   checkURLParams();
+  initAnalytics();
   render();
 });
 
@@ -558,10 +560,170 @@ function getFilteredAndSortedData() {
 }
 
 // ============================================================
+// LIVE ANALYTICS PANEL
+// ============================================================
+function initAnalytics() {
+  if (!window.TercihAnalytics) return;
+  const H = window.TercihAnalytics.helpers;
+
+  window.TercihAnalytics.init({
+    examKey: 'muhendislik',
+    title: '2026 Mühendislik Tamamlama Canlı Analiz',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => latestFiltered,
+    kpis: (rows) => {
+      let totalKont = 0;
+      let totalYer = 0;
+      let totalBos = 0;
+      let placedProgCount = 0;
+      const univSet = new Set();
+      const citySet = new Set();
+      const scores = [];
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        totalKont += Number(r.kont_2026 || 0);
+        const yer = Number(r.yer_2026 || 0);
+        const bos = Number(r.bos_2026 || 0);
+        totalYer += yer;
+        totalBos += bos;
+        if (r.has_2026 && yer > 0) placedProgCount++;
+        if (r.univ) univSet.add(r.univ);
+        if (r.city) citySet.add(r.city);
+        const s = r.has_2026 ? H.parseScore(r.min_2026_val !== null && r.min_2026_val !== undefined ? r.min_2026_val : r.min_2026) : null;
+        if (s !== null && s > 0) scores.push(s);
+      }
+
+      const fillPct = totalKont > 0 ? (totalYer / totalKont) * 100 : 0;
+      const emptyPct = totalKont > 0 ? (totalBos / totalKont) * 100 : 0;
+      const minScore = scores.length ? Math.min(...scores) : null;
+      const maxScore = scores.length ? Math.max(...scores) : null;
+      const avgScore = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+
+      return [
+        {
+          label: 'Toplam Kontenjan',
+          value: H.fmtNum(totalKont),
+          sub: `${H.fmtNum(rows.length)} program • ${H.fmtNum(univSet.size)} üniversite`,
+          color: '#f59e0b'
+        },
+        {
+          label: 'Yerleşen / Boş',
+          value: `${H.fmtNum(totalYer)} / ${H.fmtNum(totalBos)}`,
+          sub: `${H.fmtNum(placedProgCount)} programda taban oluştu`,
+          color: '#10b981'
+        },
+        {
+          label: 'Doluluk Oranı',
+          value: `%${H.fmtScore(fillPct, 1)}`,
+          sub: `%${H.fmtScore(emptyPct, 1)} boş kalan kontenjan`,
+          color: totalYer > 0 ? '#38bdf8' : '#ef4444'
+        },
+        {
+          label: 'En Düşük / Ort. Taban',
+          value: minScore !== null ? H.fmtScore(minScore, 2) : '—',
+          sub: minScore !== null
+            ? `Ort: ${H.fmtScore(avgScore, 2)} • En yüksek: ${H.fmtScore(maxScore, 2)}`
+            : `${H.fmtNum(citySet.size)} şehirde kontenjan açıldı`,
+          color: '#a78bfa'
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'En Çok Kontenjan Veren 10 Üniversite',
+        type: 'bar',
+        getData: (rows) => {
+          const items = H.topN(rows, r => r.univ, r => r.kont_2026 || 0, 10);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k.replace(/\s*\((Devlet|Vakıf) Üniversitesi\)\s*$/i, ''), 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(245, 158, 11, 0.8)',
+              borderRadius: 6
+            }],
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        type: 'bar',
+        getData: (rows) => {
+          const items = H.topN(rows, r => r.city, r => r.kont_2026 || 0, 10);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k, 24)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(56, 189, 248, 0.8)',
+              borderRadius: 6
+            }],
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjanlı 10 Mühendislik Bölümü',
+        type: 'bar',
+        getData: (rows) => {
+          const items = H.topN(rows, r => r.prog, r => r.kont_2026 || 0, 10);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k, 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: 'Kontenjan',
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(139, 92, 246, 0.8)',
+              borderRadius: 6
+            }],
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Yerleşen / Boş Kontenjan Dağılımı',
+        type: 'doughnut',
+        getData: (rows) => {
+          let totalYer = 0;
+          let totalBos = 0;
+          for (let i = 0; i < rows.length; i++) {
+            totalYer += Number(rows[i].yer_2026 || 0);
+            totalBos += Number(rows[i].bos_2026 || 0);
+          }
+          if (totalYer === 0 && totalBos === 0) {
+            return { labels: [], datasets: [] };
+          }
+          return {
+            labels: ['Yerleşen', 'Boş Kontenjan'],
+            fullLabels: ['Yerleşen Aday', 'Boş Kalan Kontenjan'],
+            datasets: [{
+              data: [totalYer, totalBos],
+              backgroundColor: ['#10b981', '#ef4444'],
+              borderWidth: 0
+            }],
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      }
+    ]
+  });
+}
+
+// ============================================================
 // RENDER TABLE
 // ============================================================
 function render() {
   const data = getFilteredAndSortedData();
+  latestFiltered = data;
+  if (window.TercihAnalytics) {
+    window.TercihAnalytics.update(data);
+  }
 
   if (filteredCountEl) {
     filteredCountEl.textContent = data.length.toLocaleString('tr-TR');

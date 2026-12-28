@@ -84,6 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMultiSelectEvents();
   checkURLParams();
   updateSortOptions();
+  initAnalyticsPanel();
   render();
 });
 
@@ -507,6 +508,7 @@ function buildCondBadges(codesStr, progName) {
 // Render Main Table
 function render() {
   const filtered = getFilteredData();
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
   const totalItems = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   if (currentPage > totalPages) currentPage = totalPages;
@@ -1030,4 +1032,240 @@ function checkURLParams() {
       filterStatus.value = durum;
     }
   }
+}
+
+// ============================================================
+// LIVE ANALYTICS PANEL (analytics-panel.js)
+// ============================================================
+function initAnalyticsPanel() {
+  if (!window.TercihAnalytics) return;
+  const H = window.TercihAnalytics.helpers;
+
+  const cleanUnivName = u => String(u || '')
+    .replace(/\s*\((?:Devlet|Vakıf|KKTC)\s+Üniversitesi\)\s*/gi, '')
+    .trim();
+
+  const cleanProgName = p => String(p || '')
+    .replace(/\(%50 İndirimli\)/g, '')
+    .replace(/\(Burslu\)/g, '')
+    .replace(/\(Ücretli\)/g, '')
+    .replace(/\(%25 İndirimli\)/g, '')
+    .trim();
+
+  const getQuotaMode = rows => {
+    const hasEk = rows.some(r => (r.ek_kont_toplam || 0) > 0);
+    if (currentCategory === 'engelli') {
+      if (hasEk && rows.some(r => ((r.ek_kont_engelli_e || 0) + (r.ek_kont_engelli_k || 0)) > 0)) {
+        return {
+          label: '2026 Engelli Ek Kontenjan',
+          totalFn: r => (r.ek_kont_engelli_e || 0) + (r.ek_kont_engelli_k || 0),
+          maleFn: r => r.ek_kont_engelli_e || 0,
+          femaleFn: r => r.ek_kont_engelli_k || 0
+        };
+      }
+      return {
+        label: 'İlk Engelli Kontenjan',
+        totalFn: r => (r.kont_engelli_e || 0) + (r.kont_engelli_k || 0),
+        maleFn: r => r.kont_engelli_e || 0,
+        femaleFn: r => r.kont_engelli_k || 0
+      };
+    }
+    if (currentCategory === 'milli') {
+      return {
+        label: 'Millî Sporcu Kontenjanı',
+        totalFn: r => (r.kont_milli_e || 0) + (r.kont_milli_k || 0),
+        maleFn: r => r.kont_milli_e || 0,
+        femaleFn: r => r.kont_milli_k || 0
+      };
+    }
+    if (hasEk) {
+      return {
+        label: '2026 Ek Kontenjan',
+        totalFn: r => r.ek_kont_toplam || 0,
+        maleFn: r => (r.ek_kont_genel_e || 0) + (r.ek_kont_engelli_e || 0),
+        femaleFn: r => (r.ek_kont_genel_k || 0) + (r.ek_kont_engelli_k || 0)
+      };
+    }
+    return {
+      label: 'İlk Kontenjan',
+      totalFn: r => r.kont_2026_toplam || r.kont_toplam || 0,
+      maleFn: r => (r.kont_genel_e || 0) + (r.kont_engelli_e || 0),
+      femaleFn: r => (r.kont_genel_k || 0) + (r.kont_engelli_k || 0)
+    };
+  };
+
+  window.TercihAnalytics.init({
+    examKey: 'ozyes',
+    title: '2026-ÖZYES Spor Bilimleri Canlı Analiz',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => getFilteredData(),
+    kpis: rows => {
+      const mode = getQuotaMode(rows);
+      let totKont = 0;
+      let totYer = 0;
+      let totBos = 0;
+      let totEk = 0;
+      let totEkEng = 0;
+      let ekProgCount = 0;
+      let maleSum = 0;
+      let femSum = 0;
+      let sumE = 0, cntE = 0;
+      let sumK = 0, cntK = 0;
+      const univs = new Set();
+      const cities = new Set();
+
+      rows.forEach(r => {
+        totKont += r.kont_2026_toplam || r.kont_toplam || 0;
+        totYer += r.yer_2026_toplam || 0;
+        totBos += r.bos_2026_toplam || 0;
+        const ek = r.ek_kont_toplam || 0;
+        totEk += ek;
+        totEkEng += (r.ek_kont_engelli_e || 0) + (r.ek_kont_engelli_k || 0);
+        if (ek > 0) ekProgCount++;
+        maleSum += mode.maleFn(r);
+        femSum += mode.femaleFn(r);
+        if (r.min_2026_e_val != null && r.min_2026_e_val > 0) {
+          sumE += r.min_2026_e_val;
+          cntE++;
+        }
+        if (r.min_2026_k_val != null && r.min_2026_k_val > 0) {
+          sumK += r.min_2026_k_val;
+          cntK++;
+        }
+        if (r.univ) univs.add(r.univ);
+        if (r.city) cities.add(r.city);
+      });
+
+      const avgE = cntE > 0 ? sumE / cntE : null;
+      const avgK = cntK > 0 ? sumK / cntK : null;
+
+      return [
+        {
+          label: 'Toplam Kontenjan',
+          value: H.fmtNum(totKont),
+          sub: `${H.fmtNum(totYer)} yerleşen • ${H.fmtNum(totBos)} boş`
+        },
+        {
+          label: 'Ek Kontenjan',
+          value: H.fmtNum(totEk),
+          color: '#10b981',
+          sub: `${H.fmtNum(ekProgCount)} program • Engelli: ${H.fmtNum(totEkEng)}`
+        },
+        {
+          label: 'Erkek / Kadın Dağılımı',
+          value: `${H.fmtNum(maleSum)} / ${H.fmtNum(femSum)}`,
+          color: '#60a5fa',
+          sub: mode.label
+        },
+        {
+          label: 'Üniversite / İl Sayısı',
+          value: `${H.fmtNum(univs.size)} / ${H.fmtNum(cities.size)}`,
+          sub: `Ort. Taban — ♂ ${H.fmtScore(avgE)} • ♀ ${H.fmtScore(avgK)}`
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'En Çok Kontenjan Veren 10 Üniversite',
+        getData: rows => {
+          const mode = getQuotaMode(rows);
+          const items = H.topN(rows, r => cleanUnivName(r.univ), mode.totalFn, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k, 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: mode.label,
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(16, 185, 129, 0.78)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            showLegend: false,
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        getData: rows => {
+          const mode = getQuotaMode(rows);
+          const items = H.topN(rows, r => r.city, mode.totalFn, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k, 24)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: mode.label,
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(59, 130, 246, 0.78)',
+              borderColor: '#3b82f6',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            showLegend: false,
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Spor Bilimleri Program Dağılımı',
+        getData: rows => {
+          const mode = getQuotaMode(rows);
+          const items = H.topN(rows, r => cleanProgName(r.prog), mode.totalFn, 10)
+            .filter(([, v]) => v > 0);
+          return {
+            labels: items.map(([k]) => H.shortLabel(k, 28)),
+            fullLabels: items.map(([k]) => k),
+            datasets: [{
+              label: mode.label,
+              data: items.map(([, v]) => v),
+              backgroundColor: 'rgba(168, 85, 247, 0.78)',
+              borderColor: '#a855f7',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            showLegend: false,
+            formatValue: v => `${H.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Erkek / Kadın Kontenjan Dağılımı',
+        type: 'doughnut',
+        getData: rows => {
+          const mode = getQuotaMode(rows);
+          const maleTotal = rows.reduce((s, r) => s + mode.maleFn(r), 0);
+          const femaleTotal = rows.reduce((s, r) => s + mode.femaleFn(r), 0);
+          const grandTotal = maleTotal + femaleTotal;
+          if (grandTotal <= 0) return { labels: [], datasets: [] };
+          return {
+            labels: [
+              `Erkek (${H.fmtNum(maleTotal)})`,
+              `Kadın (${H.fmtNum(femaleTotal)})`
+            ],
+            fullLabels: [
+              `Erkek — ${mode.label}`,
+              `Kadın — ${mode.label}`
+            ],
+            datasets: [{
+              label: mode.label,
+              data: [maleTotal, femaleTotal],
+              backgroundColor: ['rgba(96, 165, 250, 0.85)', 'rgba(244, 114, 182, 0.85)'],
+              borderColor: ['#60a5fa', '#f472b6'],
+              borderWidth: 1.5
+            }],
+            showLegend: true,
+            formatValue: v => {
+              const pct = ((v / grandTotal) * 100).toFixed(1).replace('.', ',');
+              return `${H.fmtNum(v)} kontenjan (%${pct})`;
+            }
+          };
+        }
+      }
+    ]
+  });
 }

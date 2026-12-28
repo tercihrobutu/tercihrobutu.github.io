@@ -91,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
   setupMultiSelectEvents();
   checkURLParams();
+  initAnalytics();
   render();
 });
 
@@ -482,6 +483,7 @@ function formatScoreCell(hasData, minStr, maxStr, kont, yer, highlight = false) 
 function render() {
   updateTabBadges();
   const filtered = getFilteredData();
+  if (window.TercihAnalytics) window.TercihAnalytics.update(filtered);
   if (filteredCountEl) filteredCountEl.textContent = filtered.length.toLocaleString('tr-TR');
 
   const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
@@ -851,6 +853,187 @@ function exportFavsPDF() {
     console.error('PDF export error:', err);
     alert('PDF oluşturulurken bir hata oluştu: ' + err.message);
   }
+}
+
+// ============================================================
+// LIVE ANALYTICS PANEL (analytics-panel.js)
+// ============================================================
+function initAnalytics() {
+  if (!window.TercihAnalytics) return;
+  const h = window.TercihAnalytics.helpers;
+
+  window.TercihAnalytics.init({
+    examKey: 'dus',
+    title: '2026-DUS 2. Dönem Canlı Puan & Kontenjan Analizi',
+    subtitle: 'Aktif filtrelere göre gerçek zamanlı güncellenir.',
+    buttonAnchor: '#filteredCount',
+    panelAnchor: '.table-wrap',
+    getRows: () => getFilteredData(),
+    kpis: (rows) => {
+      const scores26_2 = rows.map(r => r.min_2026_2_val).filter(v => v !== null && Number.isFinite(v) && v > 0);
+      const maxScores26_2 = rows.map(r => r.max_2026_2_val).filter(v => v !== null && Number.isFinite(v) && v > 0);
+
+      const minRow = scores26_2.length
+        ? rows.filter(r => r.min_2026_2_val !== null && r.min_2026_2_val > 0).sort((a, b) => a.min_2026_2_val - b.min_2026_2_val)[0]
+        : null;
+      const maxRow = maxScores26_2.length
+        ? rows.filter(r => r.max_2026_2_val !== null && r.max_2026_2_val > 0).sort((a, b) => b.max_2026_2_val - a.max_2026_2_val)[0]
+        : null;
+      const avgTaban = scores26_2.length
+        ? scores26_2.reduce((a, b) => a + b, 0) / scores26_2.length
+        : null;
+
+      const totalKont = rows.reduce((acc, r) => acc + (r.kont_2026_2 || 0), 0);
+      const totalYer = rows.reduce((acc, r) => acc + (r.yer_2026_2 || 0), 0);
+      const totalBos = rows.reduce((acc, r) => acc + (r.bos_2026_2 || 0), 0);
+      const overflowCnt = rows.filter(r => r.has_overflow_2026_2).length;
+      const fillPct = totalKont > 0 ? ((totalYer / totalKont) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      const yerSubParts = [`%${fillPct} doluluk`];
+      if (overflowCnt > 0) yerSubParts.push(`${h.fmtNum(overflowCnt)} eş puanlı (*)`);
+      if (totalBos > 0) yerSubParts.push(`${h.fmtNum(totalBos)} boş`);
+
+      return [
+        {
+          label: 'En Düşük Taban (2026/2)',
+          value: minRow ? h.fmtScore(minRow.min_2026_2_val) : '—',
+          sub: minRow ? `${minRow.brans} • ${minRow.city}` : 'Puan oluşan kadro yok',
+          color: '#38bdf8'
+        },
+        {
+          label: 'Ortalama Taban (2026/2)',
+          value: avgTaban !== null ? h.fmtScore(avgTaban) : '—',
+          sub: `${h.fmtNum(scores26_2.length)} taban puanlı kadro`,
+          color: '#a78bfa'
+        },
+        {
+          label: 'En Yüksek Tavan (2026/2)',
+          value: maxRow ? h.fmtScore(maxRow.max_2026_2_val) : '—',
+          sub: maxRow ? `${maxRow.kurum} (${maxRow.brans})` : 'Puan oluşan kadro yok',
+          color: '#10b981'
+        },
+        {
+          label: 'Doluluk / Yerleşen',
+          value: `${h.fmtNum(totalYer)} / ${h.fmtNum(totalKont)}`,
+          sub: yerSubParts.join(' • '),
+          color: '#f59e0b'
+        }
+      ];
+    },
+    charts: [
+      {
+        title: 'Uzmanlık Dalına Göre Ort. Taban Puan (2026/2)',
+        type: 'bar',
+        getData: (rows) => {
+          const data = h.groupAvg(rows, r => r.brans, r => r.min_2026_2_val, 10, 1, true);
+          const vals = data.map(d => Number(d[1].toFixed(2)));
+          const minVal = vals.length ? Math.max(40, Math.floor(Math.min(...vals) - 3)) : 40;
+          return {
+            labels: data.map(d => h.shortLabel(d[0], 26)),
+            fullLabels: data.map(d => `${d[0]} (${d[2]} kadro)`),
+            horizontal: true,
+            xMin: minVal,
+            datasets: [{
+              label: 'Ort. Taban',
+              data: vals,
+              backgroundColor: 'rgba(16, 185, 129, 0.78)',
+              borderColor: '#10b981',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => `${h.fmtScore(v)} puan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 Fakülte / Kurum',
+        type: 'bar',
+        getData: (rows) => {
+          const data = h.topN(rows, r => r.kurum, r => r.kont_2026_2 || 0, 10);
+          return {
+            labels: data.map(d => h.shortLabel(d[0].replace(/ Diş Hekimliği Fakültesi/gi, ' DHF'), 28)),
+            fullLabels: data.map(d => d[0]),
+            horizontal: true,
+            datasets: [{
+              label: '2026/2 Kontenjan',
+              data: data.map(d => d[1]),
+              backgroundColor: 'rgba(14, 165, 233, 0.78)',
+              borderColor: '#38bdf8',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'En Çok Kontenjan Veren 10 İl',
+        type: 'bar',
+        getData: (rows) => {
+          const data = h.topN(rows, r => r.city, r => r.kont_2026_2 || 0, 10);
+          return {
+            labels: data.map(d => h.shortLabel(d[0], 20)),
+            fullLabels: data.map(d => d[0]),
+            horizontal: true,
+            datasets: [{
+              label: '2026/2 Kontenjan',
+              data: data.map(d => d[1]),
+              backgroundColor: 'rgba(167, 139, 250, 0.78)',
+              borderColor: '#a78bfa',
+              borderWidth: 1,
+              borderRadius: 6
+            }],
+            formatValue: (v) => `${h.fmtNum(v)} kontenjan`
+          };
+        }
+      },
+      {
+        title: 'Dönemsel Ortalama Taban Puan Trendi',
+        type: 'line',
+        getData: (rows) => {
+          const terms = [
+            { label: '2025/1', key: 'min_2025_1_val' },
+            { label: '2025/2', key: 'min_2025_2_val' },
+            { label: '2026/1', key: 'min_2026_1_val' },
+            { label: '2026/2', key: 'min_2026_2_val' }
+          ];
+          const points = terms.map(t => {
+            const vals = rows.map(r => r[t.key]).filter(v => v !== null && Number.isFinite(v) && v > 0);
+            const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+            return { label: t.label, avg: avg !== null ? Number(avg.toFixed(2)) : null, count: vals.length };
+          }).filter(p => p.avg !== null);
+
+          if (!points.length) return { labels: [], datasets: [] };
+
+          const avgs = points.map(p => p.avg);
+          const yMin = Math.max(40, Math.floor(Math.min(...avgs) - 2));
+          const yMax = Math.min(85, Math.ceil(Math.max(...avgs) + 2));
+
+          return {
+            labels: points.map(p => p.label),
+            fullLabels: points.map(p => `${p.label} Dönemi (${p.count} kadro)`),
+            yMin,
+            yMax,
+            showLegend: false,
+            datasets: [{
+              label: 'Ort. Taban Puan',
+              data: avgs,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              pointBackgroundColor: '#f59e0b',
+              pointBorderColor: '#fff',
+              pointRadius: 5,
+              pointHoverRadius: 7,
+              borderWidth: 2.5,
+              tension: 0.25,
+              fill: true
+            }],
+            formatValue: (v) => `${h.fmtScore(v)} puan`
+          };
+        }
+      }
+    ]
+  });
 }
 
 // ============================================================
