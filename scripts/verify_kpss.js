@@ -64,7 +64,7 @@ const requiredIds = [
   'btnCopyModalCode', 'modalTitle', 'modalSub', 'modalBody', 'btnModalFav',
   'btnCloseModal', 'btnCloseModalFooter', 'toast', 'btnFavHeader', 'favCountBadge',
   'favTabCount', 'btnTheme', 'kpiTotalQuota', 'kpiTotalRows', 'kpiInst', 'kpiCity',
-  'filterMinPuan', 'filterMaxPuan', 'resScoreSummary', 'scoreStatsStrip'
+  'filterMinPuan', 'filterMaxPuan', 'resScoreSummary', 'scoreStatsStrip', 'btnOpenAnaliz'
 ];
 
 let missingIds = 0;

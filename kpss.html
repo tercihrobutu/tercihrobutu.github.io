@@ -306,10 +306,10 @@
     <!-- Primary View Tabs -->
     <div class="no-print flex flex-wrap items-center justify-between gap-3">
       <div class="inline-flex flex-wrap gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800/80 rounded-xl" role="tablist">
-        <button data-view="kadrolar" class="view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition-all" role="tab">Kadro Arama</button>
-        <button data-view="analiz" class="view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">Grafik &amp; Analiz</button>
-        <button data-view="sozluk" class="view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">Nitelik Sözlüğü</button>
-        <button data-view="favoriler" class="view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">Tercih Listem (<span id="favTabCount">0</span>/30)</button>
+        <button data-view="kadrolar" class="view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition-all" role="tab">Kadro Arama</button>
+        <button data-view="analiz" class="view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">📊 Grafik &amp; Analiz <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">Canlı</span></button>
+        <button data-view="sozluk" class="view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">Nitelik Sözlüğü</button>
+        <button data-view="favoriler" class="view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all" role="tab">Tercih Listem (<span id="favTabCount">0</span>/30)</button>
       </div>
 
       <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -457,10 +457,11 @@
 
       <!-- Result Summary + Sort Bar -->
       <div class="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-          Gösterilen: <strong id="resRows" class="text-slate-900 dark:text-white tabular-nums">1.822</strong> kadro •
-          <strong id="resQuota" class="text-blue-600 dark:text-blue-400 tabular-nums">3.778</strong> kontenjan
+        <div class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-y-1">
+          <span>Gösterilen: <strong id="resRows" class="text-slate-900 dark:text-white tabular-nums">1.822</strong> kadro •
+          <strong id="resQuota" class="text-blue-600 dark:text-blue-400 tabular-nums">3.778</strong> kontenjan</span>
           <span id="resScoreSummary" class="inline-block ml-1.5 text-emerald-700 dark:text-emerald-400 font-semibold tabular-nums"></span>
+          <button id="btnOpenAnaliz" type="button" class="no-print inline-flex items-center gap-1 ml-2 px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-colors">📊 Grafikte Gör →</button>
         </div>
         <div class="no-print flex items-center gap-2">
           <label for="sortSelect" class="text-xs text-slate-500 dark:text-slate-400">Sırala:</label>
@@ -1809,8 +1810,8 @@
       document.querySelectorAll('.view-tab').forEach(btn => {
         const active = btn.dataset.view === v;
         btn.className = active
-          ? 'view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition-all'
-          : 'view-tab px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+          ? 'view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition-all'
+          : 'view-tab inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
       });
       if (!skipSync) syncUrlParams();
       if (v === 'analiz') renderCharts();
@@ -1821,6 +1822,11 @@
     // 11. Event listeners
     document.querySelectorAll('.view-tab').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
     document.getElementById('btnFavHeader').addEventListener('click', () => switchView('favoriler'));
+    document.getElementById('btnOpenAnaliz').addEventListener('click', () => {
+      switchView('analiz');
+      const el = document.getElementById('view-analiz');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     document.getElementById('btnCopyShareUrl').addEventListener('click', () => {
       syncUrlParams();
