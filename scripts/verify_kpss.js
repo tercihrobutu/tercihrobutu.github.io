@@ -20,19 +20,28 @@ const onlisans = raw.kadrolar.onlisans || [];
 const ortaogretim = raw.kadrolar.ortaogretim || [];
 
 const totalRows = lisans.length + onlisans.length + ortaogretim.length;
-const sumQuota = arr => arr.reduce((acc, r) => acc + (r.a || 0), 0);
+const sumField = (arr, key) => arr.reduce((acc, r) => acc + (r[key] || 0), 0);
+const sumQuota = arr => sumField(arr, 'a');
 const totalQuota = sumQuota(lisans) + sumQuota(onlisans) + sumQuota(ortaogretim);
+const totalPlaced = sumField(lisans, 'y') + sumField(onlisans, 'y') + sumField(ortaogretim, 'y');
+const totalEmpty = sumField(lisans, 'bo') + sumField(onlisans, 'bo') + sumField(ortaogretim, 'bo');
+const allRecords = [...lisans, ...onlisans, ...ortaogretim];
+const scoredRecords = allRecords.filter(r => typeof r.mn === 'string' && /^\d{2,3},\d{5}$/.test(r.mn) && typeof r.mx === 'string' && /^\d{2,3},\d{5}$/.test(r.mx));
+const invalidEq = allRecords.filter(r => (r.y + r.bo) !== r.a);
 
-console.log('=== 1. DATASET INTEGRITY CHECKS ===');
-console.log(`✓ Lisans: ${lisans.length} kadro / ${sumQuota(lisans)} kontenjan`);
-console.log(`✓ Ön Lisans: ${onlisans.length} kadro / ${sumQuota(onlisans)} kontenjan`);
-console.log(`✓ Ortaöğretim: ${ortaogretim.length} kadro / ${sumQuota(ortaogretim)} kontenjan`);
-console.log(`✓ Toplam: ${totalRows} kadro / ${totalQuota} kontenjan`);
+console.log('=== 1. DATASET & PLACEMENT RESULTS INTEGRITY CHECKS ===');
+console.log(`✓ Lisans: ${lisans.length} kadro / ${sumQuota(lisans)} kont. / ${sumField(lisans, 'y')} yerleşen / ${sumField(lisans, 'bo')} boş`);
+console.log(`✓ Ön Lisans: ${onlisans.length} kadro / ${sumQuota(onlisans)} kont. / ${sumField(onlisans, 'y')} yerleşen / ${sumField(onlisans, 'bo')} boş`);
+console.log(`✓ Ortaöğretim: ${ortaogretim.length} kadro / ${sumQuota(ortaogretim)} kont. / ${sumField(ortaogretim, 'y')} yerleşen / ${sumField(ortaogretim, 'bo')} boş`);
+console.log(`✓ Toplam: ${totalRows} kadro / ${totalQuota} kont. / ${totalPlaced} yerleşen / ${totalEmpty} boş | Taban Puanlı: ${scoredRecords.length}`);
 
-if (lisans.length !== 982 || sumQuota(lisans) !== 2180) throw new Error('Lisans counts mismatch');
-if (onlisans.length !== 656 || sumQuota(onlisans) !== 1030) throw new Error('Onlisans counts mismatch');
-if (ortaogretim.length !== 184 || sumQuota(ortaogretim) !== 568) throw new Error('Ortaogretim counts mismatch');
-if (totalRows !== 1822 || totalQuota !== 3778) throw new Error('Grand totals mismatch');
+if (lisans.length !== 982 || sumQuota(lisans) !== 2180 || sumField(lisans, 'y') !== 2180) throw new Error('Lisans counts mismatch');
+if (onlisans.length !== 656 || sumQuota(onlisans) !== 1030 || sumField(onlisans, 'y') !== 1030) throw new Error('Onlisans counts mismatch');
+if (ortaogretim.length !== 184 || sumQuota(ortaogretim) !== 568 || sumField(ortaogretim, 'y') !== 568) throw new Error('Ortaogretim counts mismatch');
+if (totalRows !== 1822 || totalQuota !== 3778 || totalPlaced !== 3778 || totalEmpty !== 0) throw new Error('Grand totals mismatch');
+if (scoredRecords.length !== 1822) throw new Error(`Expected 1822 scored records, got ${scoredRecords.length}`);
+if (invalidEq.length !== 0) throw new Error(`Found ${invalidEq.length} rows where y + bo !== a`);
+if (!raw.meta || !raw.meta.results || raw.meta.results.announced_at !== '2026-12-28') throw new Error('meta.results missing or invalid');
 
 // 2. Inline Script Syntax Check
 console.log('\n=== 2. INLINE SCRIPT SYNTAX CHECK ===');
@@ -54,7 +63,8 @@ const requiredIds = [
   'btnClearFav', 'favListContainer', 'detailModal', 'modalLevelBadge', 'modalCode',
   'btnCopyModalCode', 'modalTitle', 'modalSub', 'modalBody', 'btnModalFav',
   'btnCloseModal', 'btnCloseModalFooter', 'toast', 'btnFavHeader', 'favCountBadge',
-  'favTabCount', 'btnTheme', 'kpiTotalQuota', 'kpiTotalRows', 'kpiInst', 'kpiCity'
+  'favTabCount', 'btnTheme', 'kpiTotalQuota', 'kpiTotalRows', 'kpiInst', 'kpiCity',
+  'filterMinPuan', 'filterMaxPuan', 'resScoreSummary', 'scoreStatsStrip'
 ];
 
 let missingIds = 0;
@@ -80,6 +90,10 @@ pages.forEach(pg => {
 
 // 5. SEO & Sitemap Verification
 console.log('\n=== 5. SEO & SITEMAP VERIFICATION ===');
+const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+if (!ldMatch) throw new Error('JSON-LD script block missing in kpss.html');
+const ldObj = JSON.parse(ldMatch[1]);
+console.log(`✓ JSON-LD parsed cleanly (@graph items: ${ldObj['@graph'].length})`);
 const seoChecks = [
   ['canonical kpss.html', html.includes('rel="canonical" href="https://tercihrobutu.github.io/kpss.html"')],
   ['og:image:width 1200', html.includes('property="og:image:width" content="1200"')],
