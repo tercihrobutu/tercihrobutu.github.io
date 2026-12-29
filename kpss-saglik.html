@@ -11,7 +11,7 @@
     gtag('config', 'G-378FE25YM5');
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KPSS-2026/3 Sağlık Bakanlığı Tercih Robotu &amp; Geçmiş Yıllar Analizi (29.061 Kontenjan)</title>
+  <title>KPSS-2026/3 Sağlık Bakanlığı Tercih Robotu (29.061 Kontenjan)</title>
   <meta name="description" content="KPSS-2026/3 Sağlık Bakanlığı 4/B ve 45/A sözleşmeli personel tercih robotu. 7.761 pozisyon, 29.061 kontenjan, 77 nitelik kodu ve 2024/5, 2025/4, 2025/5 taban puan karşılaştırması." />
   <meta name="keywords" content="KPSS 2026/3, Sağlık Bakanlığı alımı, Sağlık Bakanlığı tercih robotu, 4/B sözleşmeli personel, hemşire alımı, ebe alımı, tıbbi sekreter, paramedik, 2025/5 taban puanları, tercihrobutu" />
   <meta name="author" content="tercihrobutu.github.io" />
@@ -68,6 +68,8 @@
         "@id": "https://tercihrobutu.github.io/kpss-saglik.html#app",
         "name": "KPSS-2026/3 Sağlık Bakanlığı Tercih Robotu",
         "url": "https://tercihrobutu.github.io/kpss-saglik.html",
+        "isPartOf": { "@id": "https://tercihrobutu.github.io/#website" },
+        "dateModified": "2026-12-29",
         "applicationCategory": "EducationalApplication",
         "operatingSystem": "Web",
         "inLanguage": "tr-TR",
@@ -80,6 +82,7 @@
         "name": "KPSS-2026/3 Sağlık Bakanlığı Sözleşmeli Pozisyonlar ve 2024/5–2025/5 Taban Puan Veri Seti",
         "description": "Ortaöğretim (2.622), Ön Lisans (9.582) ve Lisans (16.857) düzeylerinde toplam 29.061 kontenjan, 7.761 pozisyon, 77 nitelik kodu ve 3 geçmiş yerleştirme dönemi karşılaştırması.",
         "url": "https://tercihrobutu.github.io/kpss-saglik.html",
+        "dateModified": "2026-12-29",
         "isAccessibleForFree": true,
         "license": "https://creativecommons.org/publicdomain/zero/1.0/",
         "creator": { "@type": "Organization", "name": "2026 Tercih Robotu", "url": "https://tercihrobutu.github.io/" },
@@ -357,6 +360,17 @@
           </label>
         </div>
 
+        <!-- Hızlı Branş Kısayolları -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+          <span class="font-semibold text-slate-500 dark:text-slate-400 mr-1">Hızlı Seçim:</span>
+          <button type="button" data-quick='{"level":"lisans","unvan":"HEMŞİRE"}' class="px-2.5 py-1 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-700 dark:text-slate-200 transition">Hemşire · Lisans</button>
+          <button type="button" data-quick='{"level":"lisans","unvan":"EBE"}' class="px-2.5 py-1 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-700 dark:text-slate-200 transition">Ebe · Lisans</button>
+          <button type="button" data-quick='{"level":"onlisans","unvan":"SAĞLIK TEKNİKERİ (TIBBİ SEKRETER)"}' class="px-2.5 py-1 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-700 dark:text-slate-200 transition">Tıbbi Sekreter</button>
+          <button type="button" data-quick='{"level":"onlisans","unvan":"SAĞLIK TEKNİKERİ (İLK VE ACİL YARDIM)"}' class="px-2.5 py-1 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-700 dark:text-slate-200 transition">İlk ve Acil Yardım</button>
+          <button type="button" data-quick='{"level":"onlisans","unvan":"SAĞLIK TEKNİKERİ (RÖNTGEN)"}' class="px-2.5 py-1 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-slate-700 dark:text-slate-200 transition">Röntgen</button>
+          <button type="button" data-quick='{"maxp":"80","sort":"p255_asc"}' class="px-2.5 py-1 rounded-lg font-medium bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 transition">80 Puan Altı</button>
+        </div>
+
         <!-- Sonuç Özeti & Eşleştirme Açıklaması -->
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
           <div id="resultSummary" class="font-medium">Yükleniyor...</div>
@@ -613,7 +627,7 @@
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 mt-4 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
     <div>Veri Kaynağı: ÖSYM KPSS-2026/3 Kılavuz Tabloları (Tablo 1-2-3, Aranan Nitelikler) &amp; KPSS-2024/5, 2025/4, 2025/5 Yerleştirme Sonuçları.</div>
-    <div>2026 Tercih Robotu • Bilgilendirme amaçlıdır, son kontrolü ÖSYM kılavuzundan yapınız.</div>
+    <div>© 2026 <a href="index.html" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">tercihrobutu.github.io</a> • Tercih Robotu • Bilgilendirme amaçlıdır, son kontrolü ÖSYM kılavuzundan yapınız.</div>
   </footer>
 
   <!-- Gömülü Sıkıştırılmış Veri Seti -->
