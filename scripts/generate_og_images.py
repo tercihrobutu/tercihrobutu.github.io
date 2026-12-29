@@ -41,6 +41,15 @@ def create_og_image(
         card_bg = (23, 37, 84)
         card_border = (59, 130, 246)
         tag_color = (96, 165, 250)
+    elif theme == "saglik":
+        bg_top = (6, 40, 38)           # Deep Emerald-Teal
+        bg_bottom = (15, 76, 67)       # Rich Teal 900
+        glow_primary = (16, 185, 129, 45)   # Emerald 500
+        glow_secondary = (20, 184, 166, 32) # Teal 500
+        accent_color = (5, 150, 105)        # Emerald 600
+        card_bg = (13, 56, 52)
+        card_border = (16, 185, 129)
+        tag_color = (52, 211, 153)
     else: # yks
         bg_top = (10, 25, 47)          # Deep Navy
         bg_bottom = (15, 45, 85)       # Oceanic Blue
@@ -207,6 +216,22 @@ if __name__ == "__main__":
         ],
         footer_tagline="Ücretsiz • Reklamsız • Resmi ÖSYM",
         theme="kpss"
+    )
+
+    # 5. KPSS Sağlık 2026/3 (kpss-saglik.html) -> og-image-kpss-saglik.jpg
+    create_og_image(
+        filename="og-image-kpss-saglik.jpg",
+        badge_text="KPSS-2026/3 SAĞLIK BAKANLIĞI",
+        badge_color=(5, 150, 105), # Emerald 600
+        title_text="Sağlık Bakanlığı Tercih Robotu",
+        subtitle_text="4/B & 45/A Sözleşmeli Pozisyonlar ve 2024/5–2025/5 Taban Puan Analizi",
+        metrics=[
+            ("29.061 Kontenjan", "7.761 Pozisyon • 81 İl + Merkez"),
+            ("Tüm Düzeyler", "16.857 Lis. • 9.582 Ön L. • 2.622 Ort."),
+            ("3 Dönem Geçmiş", "2024/5 • 2025/4 • 2025/5 Puanları"),
+        ],
+        footer_tagline="Ücretsiz • Reklamsız • Canlı Grafik",
+        theme="saglik"
     )
 
     # 2. DGS Robotu (dgs.html) -> og-image-dgs.jpg

@@ -293,7 +293,31 @@ def build_sitemap():
                     if mc in mezun_map:
                         urls.add((f"{KPSS_URL}?level={lvl}&mezun={enc(mc)}", '0.8', 'weekly'))
 
-    print(f"Total unique URLs generated in sitemap (Portal + KPSS + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
+    # ============================================================
+    # 11. KPSS-2026/3 Sağlık Bakanlığı URLs (kpss-saglik.html)
+    # ============================================================
+    KPSS_SAGLIK_URL = f"{BASE_URL}kpss-saglik.html"
+    urls.add((KPSS_SAGLIK_URL, '0.95', 'daily'))
+    for lvl in ['lisans', 'onlisans', 'ortaogretim']:
+        urls.add((f"{KPSS_SAGLIK_URL}?level={lvl}", '0.9', 'daily'))
+    for tab in ['analiz', 'sozluk']:
+        urls.add((f"{KPSS_SAGLIK_URL}?tab={tab}", '0.85', 'weekly'))
+
+    KPSS_SAGLIK_HTML = os.path.join(REPO_ROOT, 'kpss-saglik.html')
+    if os.path.exists(KPSS_SAGLIK_HTML):
+        with open(KPSS_SAGLIK_HTML, 'r', encoding='utf-8') as f:
+            ks_text = f.read()
+        ksm = re.search(r'<script id="kpss-saglik-data" type="application/json">(.*?)</script>', ks_text, re.DOTALL)
+        if ksm:
+            ks_raw = json.loads(ksm.group(1).replace('<\\/', '</'))
+            for il in sorted(set(ks_raw.get('iller', []))):
+                if il:
+                    urls.add((f"{KPSS_SAGLIK_URL}?il={enc(il)}", '0.8', 'weekly'))
+            for unvan in sorted(set(ks_raw.get('unvanlar', []))):
+                if unvan:
+                    urls.add((f"{KPSS_SAGLIK_URL}?unvan={enc(unvan)}", '0.8', 'weekly'))
+
+    print(f"Total unique URLs generated in sitemap (Portal + KPSS + KPSS Sağlık + YKS + DGS + TUS + DUS + EUS + Mühendislik + ÖZYES): {len(urls)}")
 
     # Write XML
     xml_lines = ['<?xml version="1.0" encoding="UTF-8"?>']

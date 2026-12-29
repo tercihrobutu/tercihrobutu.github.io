@@ -6,10 +6,11 @@ Bu dosya, farklı bir bilgisayardan (`C:\Users\Dell\Documents\GitHub\tercihrobut
 
 ## 1. Mimari Özeti
 - **%100 Statik İstemci Taraflı (Jamstack / GitHub Pages)**: Backend/veritabanı yoktur. Canlı site: `https://tercihrobutu.github.io/`
-- **1 Ana Portal + 8 Sınav Modülü**:
+- **1 Ana Portal + 9 Sınav Modülü**:
   | Modül | Sayfa / Motor | Doğrulama Testi | Analiz Paneli |
   |---|---|---|---|
   | Ana Portal | `index.html` | Tüm `verify_*.js` çapraz link | — |
+  | KPSS-2026/3 Sağlık | `kpss-saglik.html` (gömülü `#kpss-saglik-data` JSON) | `scripts/verify_kpss_saglik.js` | Dahili `📊 Grafik & Analiz` sekmesi + `#goAnalizBtn` |
   | KPSS 2026/2 | `kpss.html` (gömülü `#kpss-data` JSON) | `scripts/verify_kpss.js` | Dahili `📊 Grafik & Analiz` sekmesi + `#btnOpenAnaliz` |
   | DUS 2026/2 | `dus.html`, `dus.js`, `data/dus_programs.js` | `scripts/verify_dus.js` | `analytics-panel.js` |
   | EUS 2026 | `eus.html`, `eus.js`, `data/eus_programs.js` | `scripts/verify_eus.js` | `analytics-panel.js` |
@@ -61,12 +62,13 @@ Herhangi bir sınav için **yeni ÖSYM yerleştirme / ek yerleştirme sonucu** i
 
 ---
 
-## 3. Güncel Durum Notu (28 Aralık 2026)
+## 3. Güncel Durum Notu (29 Aralık 2026)
+- **KPSS-2026/3 Sağlık Bakanlığı Modülü (`kpss-saglik.html`)** eklendi: `7.761` pozisyon / `29.061` kontenjan (`Lisans 16.857`, `Ön Lisans 9.582`, `Ortaöğretim 2.622`), `77` nitelik kodu, `7` özel açıklama ve `2024/5` (`27.000`), `2025/4` (`15.342`), `2025/5` (`15.247`) karşılaştırmalı canlı grafik/analiz sekmesi (`scripts/verify_kpss_saglik.js`).
 - **KPSS 2026/2 Resmi Sonuçları** işlendi: `1.822` kadro / `3.778` yerleşen (`%100` doluluk, `0` boş, ort. taban `86,57`).
 - **DUS 2026/2 Resmi Sonuçları** işlendi: `430` kadro / `897` kont. / `918` yerleşen (`19` eş puanlı `*`, `1` boş, `429` taban).
 - **EUS 2026 Resmi Sonuçları** işlendi: `9` fakülte / `18` yerleşen (`%100` doluluk, `0` boş, ort. taban `70,58`).
-- **Canlı Analiz Paneli (`analytics-panel.js`)** tüm 7 sınava eklendi (`KPSS` dahili sekme ve `📊 Grafikte Gör →` ile).
-- `sitemap.xml`: `2.748` URL.
+- **Canlı Analiz Paneli (`analytics-panel.js`)** diğer 7 sınava eklendi (`KPSS` ve `KPSS Sağlık` dahili sekmeli).
+- `sitemap.xml`: `2.886` URL (`double_pct: 0`, `root_query: 0`).
 
 ## 4. Yeni Tercih Modülü Tasarım Standardı (`kpss.html` Referansı)
 Bundan sonra eklenecek **yeni sınav / tercih modülleri**, mevcut eski sayfaları bozmadan **`kpss.html` tasarım biçimini** referans alarak oluşturulmalıdır:
